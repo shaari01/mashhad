@@ -38,6 +38,7 @@ export function applyUI() {
   // التبويبات: أسفل الشاشة في الجوال، وفي الشريط العلوي في التابلت واللابتوب
   if (m === 'mobile') $('#app').append($('#tabs')); else $('#tabs-slot').append($('#tabs'));
   syncIso();
+  document.dispatchEvent(new CustomEvent('uichange', { detail: m }));
 }
 window.addEventListener('resize', () => applyUI());
 
@@ -107,7 +108,7 @@ async function renderHome() {
   }
 }
 
-async function startNew() {
+export async function startNew() {
   // مثل VivaVideo: «مشروع جديد» يفتح المعرض لاختيار المقاطع والصور أولًا
   const files = await lib.pickFiles('visual', { preferCopy: app.settings.copyAlways });
   if (!files.length) return;
@@ -116,7 +117,7 @@ async function startNew() {
   await hooks.addMedia?.(null, 'visual', files);
 }
 
-async function openFile() {
+export async function openFile() {
   const files = await lib.pickFiles('open', { preferCopy: app.settings.copyAlways });
   if (!files.length) return;
   const proj = files.find((f) => /\.(mashhad|json)$/i.test(f.file.name));
@@ -140,13 +141,17 @@ async function openFile() {
 
 // ———— قائمة منبثقة صغيرة (⋮) ————
 let menuEl = null;
+// عنصر القائمة: [الاسم، الأيقونة، الأمر، صنف اختياري، اختصار اختياري]، و'-' فاصل
 export function popMenu(anchor, items) {
   menuEl?.remove();
   const m = h('div.popmenu', { role: 'menu' });
-  for (const [label, ic, fn, cls] of items) {
+  for (const it of items) {
+    if (it === '-') { m.append(h('hr.msep')); continue; }
+    const [label, ic, fn, cls, key] = it;
     const b = h('button' + (cls ? '.' + cls : ''), { type: 'button', role: 'menuitem', onclick: () => { close(); fn(); } });
     b.innerHTML = icon(ic, 18);
     b.append(h('span', {}, label));
+    if (key) b.append(h('kbd.mk', {}, key));
     m.append(b);
   }
   document.body.append(m);
@@ -156,10 +161,15 @@ export function popMenu(anchor, items) {
   m.style.left = Math.max(8, Math.min(window.innerWidth - mw - 8, r.left)) + 'px';
   m.style.top = (r.bottom + mh + 8 < window.innerHeight ? r.bottom + 4 : Math.max(8, r.top - mh - 4)) + 'px';
   const close = () => { m.remove(); if (menuEl === m) menuEl = null; document.removeEventListener('pointerdown', outside, true); };
-  const outside = (e) => { if (!m.contains(e.target)) close(); };
+  const outside = (e) => { if (!m.contains(e.target) && !e.target.closest?.('.mbar-btn')) close(); };
+  m._close = close;
   setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
   return m;
 }
+export const closeMenu = () => menuEl?._close?.();
+export const menuOpen = () => !!menuEl;
+// قائمة الزر الأيمن عند موضع المؤشر
+export const popMenuAt = (x, y, items) => popMenu({ getBoundingClientRect: () => ({ left: x, right: x, top: y, bottom: y }) }, items);
 
 // ———— شريط الطبقات: النصوص والملصقات والصور فوق الفيديو ————
 const layerName = (type, o) => type === 'text' ? (o.text || 'نص').split('\n')[0].slice(0, 18) : o.kind === 'emoji' ? o.content : o.kind === 'fx' ? (FXLIB[o.content]?.label || 'تأثير') : o.kind === 'cartoon' ? (CARTOONS[o.content]?.label || 'ملصق') : o.label || (o.kind === 'video' ? 'فيديو' : o.kind === 'anim' ? 'متحرك' : 'صورة');
@@ -189,7 +199,8 @@ function seekInto(o) {
   const t = app.preview.time;
   if (t < o.start || t >= o.end) app.preview.seek(o.start + Math.min(0.3, (o.end - o.start) / 2));
 }
-function layerMenu(anchor, type, o) {
+function layerMenu(anchor, type, o) { popMenu(anchor, layerItems(type, o)); }
+export function layerItems(type, o) {
   const key = type === 'text' ? 'texts' : 'overlays';
   const find = (p) => p[key].find((x) => x.id === o.id);
   const move = (d) => edit(d > 0 ? 'تقديم للأمام' : 'إرجاع للخلف', (p) => {
@@ -197,16 +208,17 @@ function layerMenu(anchor, type, o) {
     if (i < 0 || j < 0 || j >= a.length) return;
     [a[i], a[j]] = [a[j], a[i]];
   });
-  popMenu(anchor, [
+  return [
     ['إضافة', 'plus', () => (type === 'text' ? hooks.openText?.(null, true) : hooks.openOverlay?.(null, true))],
     ['تكرار', 'copy', () => { const n = edit('تكرار طبقة', (p) => { const c = clone(find(p)); c.id = uid(type === 'text' ? 'txt' : 'ov'); c.x = Math.min(1, (c.x ?? 0.5) + 0.04); c.y = Math.min(1, (c.y ?? 0.5) + 0.04); p[key].push(c); return c; }); select(type, n.id); }],
     [o.hidden ? 'إظهار' : 'إخفاء', o.hidden ? 'eye' : 'eyeoff', () => edit(o.hidden ? 'إظهار' : 'إخفاء', (p) => { const x = find(p); x.hidden = !x.hidden; })],
     [o.locked ? 'فتح القفل' : 'قفل', o.locked ? 'unlock' : 'lock', () => edit(o.locked ? 'فتح القفل' : 'قفل', (p) => { const x = find(p); x.locked = !x.locked; })],
     ['تقديم للأمام', 'up', () => move(1)],
     ['إرجاع للخلف', 'down', () => move(-1)],
-    ['حذف', 'delete', () => { edit('حذف طبقة', (p) => { p[key] = p[key].filter((x) => x.id !== o.id); }); if (app.selected?.id === o.id) select(null); if (sheetId()) closeSheet(); toast('حُذفت الطبقة (يمكنك التراجع)'); }, 'danger'],
-  ]);
+    ['حذف', 'delete', () => { edit('حذف طبقة', (p) => { p[key] = p[key].filter((x) => x.id !== o.id); }); if (app.selected?.id === o.id) select(null); if (sheetId()) closeSheet(); toast('حُذفت الطبقة (يمكنك التراجع)'); }, 'danger', 'Delete'],
+  ];
 }
+export const layerTitle = layerName;
 
 // ———— صفحة العزل: الطبقة وحدها وخلفها الباقي بشفافية ————
 const isoTarget = () => {
@@ -230,7 +242,7 @@ function syncIso() {
     row.append(slider('شفافية الباقي', { min: 0, max: 100, step: 5, value: Math.round(iso.alpha * 100), fmt: (v) => v + '%', oninput: (v) => { iso.alpha = v / 100; app.preview.dirty = true; } }));
     hydrateIcons(row);
   }
-  if (!open) resetView();
+  if (!open && uiMode() !== 'laptop') resetView();
   if (app.preview) app.preview.dirty = true;
 }
 
@@ -239,14 +251,24 @@ const view = { z: 1, x: 0, y: 0 };
 const ZOOMS = [1, 1.5, 2, 3];
 function applyView() {
   const st = $('#stage');
-  if (view.z <= 1.001) { view.z = 1; view.x = 0; view.y = 0; }
+  if (Math.abs(view.z - 1) < 0.001) { view.z = 1; view.x = 0; view.y = 0; }
+  if (view.z < 1) { view.x = 0; view.y = 0; }
   st.style.setProperty('--z', view.z);
   st.style.setProperty('--px', view.x + 'px');
   st.style.setProperty('--py', view.y + 'px');
   const b = $('#zoom-badge');
   b.textContent = Math.round(view.z * 100) + '%';
   b.classList.toggle('hidden', view.z === 1);
+  document.dispatchEvent(new CustomEvent('viewzoom', { detail: zoomPct() }));
 }
+// نسبة التكبير الحقيقية: عرض المعاينة على الشاشة ÷ عرض الفيديو المصدَّر (1080 للضلع الأقصر)
+const outW = () => { const a = (app.project.aspect || '9:16').split(':').map(Number); const k = 1080 / Math.min(a[0], a[1]); return a[0] * k; };
+export const zoomPct = () => Math.round((($('#preview').clientWidth || 1) * view.z / outW()) * 100);
+export function setZoom(z) { view.z = Math.max(0.25, Math.min(8, z)); applyView(); }
+export const zoomBy = (f) => setZoom(view.z * f);
+export const fitView = () => { view.x = 0; view.y = 0; setZoom(1); };
+export const setZoomPct = (pct) => setZoom((pct / 100) * outW() / ($('#preview').clientWidth || 1));
+export const togglePan = () => setPan(!document.body.classList.contains('pan'));
 export function resetView() { view.z = 1; applyView(); setPan(false); }
 function setPan(on) {
   document.body.classList.toggle('pan', on);
@@ -297,8 +319,7 @@ function installView() {
   st.addEventListener('wheel', (e) => {
     if (!e.ctrlKey) return;
     e.preventDefault();
-    view.z = Math.max(1, Math.min(5, view.z * (e.deltaY < 0 ? 1.1 : 0.9)));
-    applyView();
+    setZoom(view.z * (e.deltaY < 0 ? 1.1 : 0.9));
   }, { passive: false });
   $('#iso-zoom').onclick = () => { const i = ZOOMS.findIndex((z) => z >= view.z - 0.01); view.z = ZOOMS[(i + 1) % ZOOMS.length]; if (view.z === 1) { view.x = 0; view.y = 0; } applyView(); };
   $('#iso-hand').onclick = () => setPan(!document.body.classList.contains('pan'));

@@ -299,7 +299,7 @@ body.ui-wide .sheet-body { flex: 1; overflow-y: auto; }
 body.ui-wide .iso-row { padding: 4px 12px; border-bottom: 1px solid var(--line); }
 body.ui-wide #iso-hand, body.ui-wide #iso-select, body.ui-wide #iso-zoom { display: none; }
 body.ui-wide.iso-on #iso-hand, body.ui-wide.iso-on #iso-select, body.ui-wide.iso-on #iso-zoom { display: grid; }
-body.ui-laptop { --side: 84px; --panel: 380px; }
+body.ui-laptop { --side: 84px; }
 body.ui-laptop .storyboard { min-height: 92px; }
 @media (max-height: 560px) and (orientation: landscape) {
   .storyboard { min-height: 70px; padding: 4px 6px; }
@@ -317,3 +317,119 @@ body.ui-wide .tabs-slot { min-width: 0; overflow: hidden; }
 body.ui-wide .tabs { min-width: 0; overflow-x: auto; scrollbar-width: none; }
 body.ui-tablet .tab { flex-direction: column; gap: 0; height: 44px; padding: 0 8px; font-size: 11px; }
 body.ui-mobile .pname, body.ui-tablet .pname { display: none; }
+
+/* ———— الإصدار 2، المرحلة 5: واجهتا التابلت واللابتوب الكاملتان ———— */
+.menubar, .ptabs, .media, .side, .statusbar, .resizer, .tablet-only { display: none; }
+.menubar { grid-area: menu; } .ptabs { grid-area: ptabs; } .media { grid-area: media; } .side { grid-area: side; } .statusbar { grid-area: status; }
+.ib.xs { width: 28px; height: 28px; border-radius: 8px; }
+.ib.xs .ico { width: 16px; height: 16px; }
+.popmenu hr.msep { border: 0; border-top: 1px solid var(--line); margin: 4px 6px; }
+.popmenu kbd.mk { margin-inline-start: auto; font-size: 11px; color: var(--dim); direction: ltr; background: none; border: 0; padding: 0 0 0 12px; }
+.popmenu { max-height: calc(100dvh - 16px); overflow-y: auto; }
+.krow { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+
+/* اللوحة الجانبية (الخصائص، والطبقات، والتاريخ) */
+body.ui-wide .side { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--bg2); border-right: 1px solid var(--line); position: relative; overflow: hidden; }
+body.ui-wide .side .sheet { width: auto; border: 0; flex: 1 1 auto; min-height: 0; }
+body.ui-wide .side .sheet.hidden { display: none; }
+.side-sections { flex: 1 1 auto; overflow-y: auto; min-height: 0; }
+body.sheet-open .side-sections { flex: 0 1 auto; max-height: 42%; border-top: 1px solid var(--line); }
+.psec { border-bottom: 1px solid var(--line); }
+.psec-bar { display: flex; align-items: center; gap: 6px; padding: 2px 8px; min-height: 34px; background: var(--bg); }
+.psec-head { flex: 1; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--fg); padding: 6px 0; text-align: start; }
+.psec-head .ico { width: 16px; height: 16px; color: var(--ico); }
+.psec-head::after { content: '▾'; margin-inline-start: auto; color: var(--dim); font-size: 12px; }
+.psec.closed .psec-head::after { content: '◂'; }
+.psec.closed .psec-body { display: none; }
+.psec-body { padding: 6px 8px 8px; }
+.props .ptitle { font-weight: 700; font-size: 14px; margin-bottom: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pgrid { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 13px; color: var(--dim); }
+.pgrid b { color: var(--fg); font-weight: 600; text-align: end; font-variant-numeric: tabular-nums; }
+.pfields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+.pfield { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--dim); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 2px 6px; min-width: 0; }
+.pfield span { white-space: nowrap; }
+.pnum { width: 100%; min-width: 0; background: transparent; border: 0; color: var(--fg); font-size: 13px; padding: 4px 2px; font-variant-numeric: tabular-nums; text-align: left; }
+.pnum:focus { outline: none; }
+.pfield:focus-within { border-color: var(--acc); }
+.plist { display: flex; flex-direction: column; gap: 2px; max-height: 260px; overflow-y: auto; }
+.prow { display: flex; align-items: center; gap: 2px; border-radius: 8px; border: 1px solid transparent; }
+.prow.sel { border-color: var(--acc); background: var(--acc-soft); }
+.prow.off { opacity: .45; }
+.prow-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 6px; font-size: 13px; text-align: start; }
+.prow-main .ico { width: 16px; height: 16px; color: var(--ico); flex: none; }
+.prow-main .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prow-main small { color: var(--dim); font-size: 11px; }
+.prow .ib.xs { color: var(--dim); }
+.hist .hrow { text-align: start; padding: 5px 8px; border-radius: 6px; font-size: 13px; }
+.hist .hrow:hover { background: var(--bg3); }
+.hist .hrow.cur { background: var(--acc-soft); color: var(--acc); font-weight: 700; }
+.hist .hrow.future { color: var(--dim); opacity: .6; }
+.resizer { position: absolute; z-index: 30; }
+.rz-panel { top: 0; bottom: 0; right: -3px; width: 6px; cursor: ew-resize; }
+.rz-media { top: 0; bottom: 0; left: -3px; width: 6px; cursor: ew-resize; }
+.rz-tl { top: -3px; left: 0; right: 0; height: 6px; cursor: ns-resize; }
+.resizer:hover { background: var(--acc-soft); }
+
+/* الخط الزمني متعدد المسارات */
+.tl-row.empty { opacity: .8; }
+.tl-row .lbl[data-lane] { cursor: pointer; }
+.tl-addlane { position: absolute; top: 8px; bottom: 8px; padding: 0 12px; border: 1.5px dashed var(--line); border-radius: 8px; font-size: 12px; color: var(--dim); }
+.tl-addlane:hover { color: var(--acc); border-color: var(--acc); }
+.tl-item.fxi { background: #ffd23f33; border-color: #ffd23f; }
+body.ui-wide .tl-row { height: 40px; margin: 2px 0; }
+
+/* ———— التابلت (مثل Procreate) ———— */
+body.ui-tablet #app { grid-template-columns: var(--side) minmax(0, 1fr) min(var(--panel), 40vw);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "top top top" "tools stage side" "tools transport side" "tools work work"; }
+body.ui-tablet.side-closed:not(.sheet-open) #app { grid-template-columns: var(--side) minmax(0, 1fr) 0; }
+body.ui-tablet.side-closed:not(.sheet-open) .side { display: none; }
+body.ui-tablet .tablet-only { display: grid; }
+body.ui-tablet .sheet { width: auto; }
+body.ui-wide #layers { display: none !important; }
+body.ui-wide .workspace { position: relative; }
+body.ui-tablet .timeline:not(.hidden) { height: 30vh; overflow-y: auto; }
+body.ui-tablet .workspace { max-height: 36vh; }
+
+/* ———— اللابتوب (مثل برامج المونتاج المكتبية) ———— */
+body.ui-laptop #app { grid-template-columns: var(--side) var(--media) minmax(0, 1fr) var(--panel);
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto var(--tlh) auto;
+  grid-template-areas: "menu menu menu menu" "top top top top" "tools media ptabs side" "tools media stage side" "tools media transport side" "work work work work" "status status status status"; }
+body.ui-laptop .menubar { display: flex; align-items: center; gap: 0; padding: 0 6px; height: 30px; background: var(--bg); border-bottom: 1px solid var(--line); font-size: 13px; }
+.mbar-btn { padding: 4px 10px; border-radius: 6px; color: var(--fg); }
+.mbar-btn:hover, .mbar-btn.on { background: var(--bg3); }
+.mbar-name { margin-inline-start: auto; color: var(--dim); font-size: 12px; }
+body.ui-laptop .topbar { padding: 2px 6px; }
+body.ui-laptop .ptabs { display: flex; align-items: flex-end; gap: 2px; padding: 4px 6px 0; background: var(--bg); overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); }
+.ptab { display: flex; align-items: center; border-radius: 8px 8px 0 0; background: var(--bg2); border: 1px solid var(--line); border-bottom: 0; max-width: 200px; }
+.ptab.on { background: var(--bg3); border-color: var(--acc); }
+.ptab-name { padding: 4px 10px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ptab.on .ptab-name { color: var(--acc); font-weight: 700; }
+.ptab-x { width: 22px; height: 22px; display: grid; place-items: center; color: var(--dim); border-radius: 6px; }
+.ptab-x .ico, .ptab-add .ico { width: 14px; height: 14px; }
+.ptab-x:hover { background: var(--line); }
+.ptab-add { width: 28px; height: 26px; display: grid; place-items: center; color: var(--ico); border-radius: 6px; }
+body.ui-laptop .media { display: flex; flex-direction: column; min-height: 0; background: var(--bg2); border-left: 1px solid var(--line); position: relative; }
+.btn.sm { min-height: 28px; padding: 0 8px; font-size: 12px; }
+.media-list { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 6px; padding: 6px; align-content: start; }
+.mitem { display: flex; flex-direction: column; gap: 2px; text-align: start; border-radius: 8px; padding: 2px; border: 1px solid transparent; }
+.mitem:hover { border-color: var(--line); background: var(--bg3); }
+.mitem.used .mthumb { outline: 2px solid var(--acc-soft); }
+.mthumb { position: relative; aspect-ratio: 16 / 10; border-radius: 6px; background: var(--bg) center/cover no-repeat; display: grid; place-items: center; color: var(--dim); }
+.mthumb small { position: absolute; bottom: 2px; left: 2px; background: #000b; border-radius: 4px; font-size: 10px; padding: 0 4px; color: #fff; }
+.mname { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--dim); }
+body.ui-laptop .side { border-right: 1px solid var(--line); }
+body.ui-laptop .resizer { display: block; }
+body.ui-laptop .workspace { max-height: none; height: auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+body.ui-laptop .timeline:not(.hidden) { flex: 1; min-height: 0; overflow: auto; }
+body.ui-laptop .storyboard:not(.hidden), body.ui-laptop .tracks:not(.hidden) { overflow-y: auto; }
+body.ui-laptop .statusbar { display: flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px; background: var(--bg); border-top: 1px solid var(--line); font-size: 12px; color: var(--dim); }
+.st-z { display: flex; align-items: center; gap: 2px; direction: ltr; }
+.st-zoom { width: 56px; background: var(--bg2); border: 1px solid var(--line); border-radius: 6px; color: var(--fg); font-size: 12px; padding: 2px 4px; text-align: center; }
+.st-btn { padding: 2px 8px; border-radius: 6px; font-size: 12px; color: var(--fg); }
+.st-btn:hover { background: var(--bg3); }
+.st-info { flex: 1; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.pan #st-hand { color: var(--acc); background: var(--acc-soft); }
+body.ui-laptop .tool { height: 52px; font-size: 11px; }
+.fs .menubar, .fs .ptabs, .fs .media, .fs .side, .fs .statusbar { display: none !important; }
+body.ui-laptop .timeline { padding-top: 10px; }

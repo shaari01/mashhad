@@ -2,18 +2,14 @@
 import { TABS, allTools } from '../tools.js';
 import { icon } from '../icons.js';
 import { h, modal } from '../dom.js';
+import { ACTIONS, TOOL_KEYS, keyLabel } from '../keys.js';
 
-export const SHORTCUTS = {
-  split: 'S', delete: 'Delete', copy: 'Ctrl+D', trim: 'I / O',
-};
-export const GENERAL_KEYS = [
-  ['مسافة', 'تشغيل وإيقاف'], ['← →', 'إطار بإطار (مع Shift: ثانية)'], ['Ctrl+Z', 'تراجع'], ['Ctrl+Y', 'تقدّم'],
-  ['Ctrl+S', 'حفظ'], ['Esc', 'تجاهل (✕)'], ['Enter', 'اعتماد (✓)'], ['Ctrl+عجلة الفأرة', 'تكبير المعاينة'],
-];
+// الاختصارات تُقرأ من keys.js فتتبع ما غيّره المستخدم
+export const GENERAL_KEYS = () => [...ACTIONS.map(([id, label]) => [keyLabel(id), label]), ['Esc', 'تجاهل (✕)'], ['Enter', 'اعتماد (✓)'], ['Ctrl+عجلة الفأرة', 'تكبير المعاينة'], ['الزر الأيمن', 'قائمة الأوامر لما تحت المؤشر']].filter(([k]) => k);
 
 export function guideData() {
   const tools = allTools();
-  return TABS.map((t) => ({ ...t, tools: tools.filter((x) => x.group === t.id).map((x) => ({ id: x.id, icon: x.icon, label: x.label, desc: x.desc || '', key: SHORTCUTS[x.id] || '' })) }));
+  return TABS.map((t) => ({ ...t, tools: tools.filter((x) => x.group === t.id).map((x) => ({ id: x.id, icon: x.icon, label: x.label, desc: x.desc || '', key: TOOL_KEYS[x.id] ? keyLabel(TOOL_KEYS[x.id]) : '' })) }));
 }
 
 export function openGuide() {
@@ -31,6 +27,6 @@ export function openGuide() {
     body.append(sec);
   }
   body.append(h('h3', {}, 'اختصارات عامة (اللابتوب)'));
-  for (const [k, d] of GENERAL_KEYS) body.append(h('div', { style: { display: 'flex', gap: '10px', fontSize: '13px', padding: '3px 0' } }, h('kbd', { style: { minWidth: '110px', direction: 'ltr', textAlign: 'right' } }, k), h('span', {}, d)));
+  for (const [k, d] of GENERAL_KEYS()) body.append(h('div', { style: { display: 'flex', gap: '10px', fontSize: '13px', padding: '3px 0' } }, h('kbd', { style: { minWidth: '110px', direction: 'ltr', textAlign: 'right' } }, k), h('span', {}, d)));
   modal('دليل الأدوات', body);
 }

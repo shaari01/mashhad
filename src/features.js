@@ -89,6 +89,7 @@ export function installFeatures({ addMedia } = {}) {
 }
 
 // وضع الخط الزمني المتقدم: زر في الأعلى يبدّل بين البطاقات والمسارات
+export let setMode = () => {};
 function installTimelineMode() {
   const btn = $('#btn-mode');
   const isTl = () => app.mode === 'timeline';
@@ -101,8 +102,10 @@ function installTimelineMode() {
     hydrateIcons(btn.parentElement);
     if (isTl()) renderTimeline();
   };
-  btn.onclick = () => { app.mode = isTl() ? 'cards' : 'timeline'; try { localStorage.setItem('maqta.mode', app.mode); } catch {} apply(); };
-  try { app.mode = localStorage.getItem('maqta.mode') || 'cards'; } catch { app.mode = 'cards'; }
+  // الاختيار يُحفظ لكل واجهة: البطاقات أصلًا في الجوال، والخط الزمني متعدد المسارات في التابلت واللابتوب
+  btn.onclick = () => { app.mode = isTl() ? 'cards' : 'timeline'; try { localStorage.setItem('mashhad.mode.' + (document.body.dataset.ui || 'mobile'), app.mode); } catch {} apply(); };
+  setMode = (m) => { app.mode = m; apply(); };
+  try { app.mode = localStorage.getItem('mashhad.mode.mobile') || localStorage.getItem('maqta.mode') || 'cards'; } catch { app.mode = 'cards'; }
   setTimelineHooks({
     open: (type, obj) => {
       if (type === 'text') openTextPanel();

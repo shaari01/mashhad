@@ -39,6 +39,13 @@ test('الإصدار 2 — المرحلة 1 بالمقاسات الثلاثة', 
         const t = await page.locator('#tabs').boundingBox();
         assert.ok(t.y < 60, name + ': التبويبات في الأعلى');
       }
+      // التابلت واللابتوب: الخط الزمني متعدد المسارات ظاهر أسفل المعاينة بمساراته الخمسة، ثم نعود إلى البطاقات
+      if (ui !== 'mobile') {
+        assert.ok(await page.locator('#timeline').isVisible(), name + ': الخط الزمني ظاهر');
+        for (const l of ['video', 'music', 'text', 'sticker', 'fx']) assert.equal(await page.locator(`#timeline .tl-row[data-lane="${l}"]`).count(), 1, name + ': مسار ' + l);
+        assert.ok(await page.locator('#side').isVisible(), name + ': لوحة الطبقات والخصائص');
+        await page.click('#btn-mode');
+      }
       // × يحذف المقطع، والنقطة بين المقطعين للانتقال
       assert.equal(await page.locator('#storyboard .tbtn').count(), 2);
       await page.locator('#storyboard .cx').last().click();
@@ -71,11 +78,14 @@ test('الإصدار 2 — المرحلة 1 بالمقاسات الثلاثة', 
       await tool(page, 'text');
       await page.getByRole('button', { name: 'نص جديد' }).click();
       await page.click('#sheet-close');
-      assert.ok(await page.locator('#layers .lchip').count() === 1);
-      await page.locator('#layers .lchip .more').click();
+      // الجوال: شريط الطبقات أفقي فوق المقاطع؛ التابلت واللابتوب: قائمة الطبقات في اللوحة الجانبية
+      const L = ui === 'mobile' ? '#layers .lchip' : '#side .prow';
+      const M = ui === 'mobile' ? '.more' : 'button[aria-label="خيارات الطبقة"]';
+      assert.ok(await page.locator(L).count() === 1);
+      await page.locator(L).first().locator(M).click();
       await page.locator('.popmenu button', { hasText: 'قفل' }).click();
       assert.equal((await proj(page)).texts[0].locked, true);
-      await page.locator('#layers .lchip .more').click();
+      await page.locator(L).first().locator(M).click();
       await page.locator('.popmenu button', { hasText: 'إخفاء' }).click();
       assert.equal((await proj(page)).texts[0].hidden, true);
       // اختيار متعدد ثم كتم

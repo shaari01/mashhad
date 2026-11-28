@@ -6,20 +6,28 @@ import { layout, fmtTime, snap, clamp, clipDuration, srcLength, MIN_CLIP } from 
 import * as lib from '../media/library.js';
 import { h, $ } from './dom.js';
 import { icon } from './icons.js';
+import { FXLIB } from '../engine/fxlib.js';
+import { CARTOONS } from '../engine/cartoons.js';
 
 const LBL = 40; // عرض عمود التسميات
 let pps = 60; // بكسل لكل ثانية
+export const tlZoom = (f) => { pps = clamp(pps * f, 8, 400); renderTimeline(); };
 let hooks = {};
 let dragging = false; // لا نعيد بناء الخط الزمني أثناء السحب حتى لا يضيع الإمساك
 export function setTimelineHooks(x) { hooks = { ...hooks, ...x }; }
 
 const xOf = (t) => LBL + t * pps;
 
-function rowEl(label, ic, children, cls = '') {
-  const lb = h('div.lbl', { title: label });
+function rowEl(label, ic, children, cls = '', lane = '') {
+  const lb = h('div.lbl', { title: children.length || !lane ? label : label + ': المس للإضافة', 'data-lane': lane });
   lb.innerHTML = icon(ic, 18);
-  return h('div.tl-row' + cls, { 'aria-label': label }, lb, ...children);
+  if (lane) lb.onclick = () => hooks.addLane?.(lane);
+  const row = h('div.tl-row' + cls + (children.length ? '' : '.empty'), { 'aria-label': label, 'data-lane': lane }, lb, ...children);
+  if (!children.length && lane) row.append(h('button.tl-addlane', { type: 'button', style: { right: LBL + 8 + 'px' }, onclick: () => hooks.addLane?.(lane) }, '+ ' + label));
+  return row;
 }
+const isFxOv = (o) => o.kind === 'fx' || o.fx;
+const ovLabel = (o) => o.kind === 'emoji' ? o.content : o.kind === 'shape' ? '◆' : o.kind === 'fx' ? (FXLIB[o.content]?.label || 'تأثير') : o.kind === 'cartoon' ? (CARTOONS[o.content]?.label || 'ملصق') : o.label || (o.kind === 'video' ? 'فيديو' : '▣');
 
 export function renderTimeline() {
   if (dragging) return;
@@ -42,16 +50,23 @@ export function renderTimeline() {
     const rec = lib.cachedRecord(it.clip.mediaId);
     return item('clip', it.clip, it.start, it.dur, rec?.thumb, isSel('clip', it.clip.id), String(it.index + 1));
   });
-  inner.append(rowEl('الفيديو', 'cards', vids));
-  const texts = (p.texts || []).map((t) => item('text', t, t.start, t.end - t.start, null, isSel('text', t.id), t.text.split('\n')[0], 'text'));
-  if (texts.length) inner.append(rowEl('النصوص', 'text', texts));
-  const ovs = (p.overlays || []).map((o) => item('overlay', o, o.start, o.end - o.start, o.mediaId ? lib.cachedRecord(o.mediaId)?.thumb : null, isSel('overlay', o.id), o.kind === 'emoji' ? o.content : o.kind === 'shape' ? '◆' : '▣', 'ov'));
-  if (ovs.length) inner.append(rowEl('الملصقات', 'sticker', ovs));
-  for (const [kind, ic, label] of [['music', 'music', 'الموسيقى'], ['sfx', 'sfx', 'المؤثرات'], ['voice', 'mic', 'التسجيل']]) {
+  // في التابلت واللابتوب تظهر المسارات الخمسة دائمًا (فيديو، صوت، نص، ملصقات، تأثيرات)، والمس الفارغ منها للإضافة
+  const all = document.body.classList.contains('ui-wide');
+  inner.append(rowEl('الفيديو', 'cards', vids, '', all ? 'video' : ''));
+  const ovItem = (o, cls) => item('overlay', o, o.start, o.end - o.start, o.mediaId ? lib.cachedRecord(o.mediaId)?.thumb : null, isSel('overlay', o.id), ovLabel(o), cls);
+  const auds = [];
+  for (const [kind, ic, label] of [['music', 'music', 'الموسيقى'], ['sfx', 'sfx', 'المؤثرات الصوتية'], ['voice', 'mic', 'التسجيل']]) {
     const list = (p.audio || []).filter((a) => (a.kind || 'music') === kind);
-    if (!list.length) continue;
-    inner.append(rowEl(label, ic, list.map((a) => item('audio', a, a.start, audioItemDuration(a), null, isSel('audio', a.id), lib.cachedRecord(a.mediaId)?.name || label, 'aud'))));
+    if (list.length) auds.push(rowEl(label, ic, list.map((a) => item('audio', a, a.start, audioItemDuration(a), null, isSel('audio', a.id), lib.cachedRecord(a.mediaId)?.name || label, 'aud')), '', all ? kind : ''));
   }
+  if (!auds.length && all) auds.push(rowEl('الصوت', 'music', [], '', 'music'));
+  const texts = (p.texts || []).map((t) => item('text', t, t.start, t.end - t.start, null, isSel('text', t.id), t.text.split('\n')[0], 'text'));
+  const stk = (p.overlays || []).filter((o) => !isFxOv(o)).map((o) => ovItem(o, 'ov'));
+  const fxs = (p.overlays || []).filter(isFxOv).map((o) => ovItem(o, 'fxi'));
+  inner.append(...auds);
+  if (texts.length || all) inner.append(rowEl('النصوص', 'text', texts, '', all ? 'text' : ''));
+  if (stk.length || all) inner.append(rowEl('الملصقات', 'sticker', stk, '', all ? 'sticker' : ''));
+  if (fxs.length || all) inner.append(rowEl('التأثيرات', 'star', fxs, '', all ? 'fx' : ''));
   for (const b of p.beats || []) inner.append(h('div.beat-mark', { style: { right: xOf(b) + 'px', top: '18px' } }));
   inner.append(h('div.tl-head', { style: { right: xOf(app.preview?.time || 0) + 'px' }, 'data-tlhead': '1' }));
   // أزرار التكبير
@@ -62,7 +77,7 @@ export function renderTimeline() {
   box.scrollLeft = scroll;
   // النقر على مكان فارغ = تحريك المؤشر
   inner.addEventListener('click', (e) => {
-    if (e.target.closest('.tl-item') || e.target.closest('.lbl')) return;
+    if (e.target.closest('.tl-item') || e.target.closest('.lbl') || e.target.closest('.tl-addlane')) return;
     const r = inner.getBoundingClientRect();
     app.preview.seek(clamp((r.right - e.clientX - LBL) / pps, 0, T));
   });
@@ -77,6 +92,7 @@ function item(type, obj, start, dur, thumb, sel, label, cls = '') {
   el.append(h('div.rh', { 'data-h': 'start' }), h('div.lh', { 'data-h': 'end' }));
   el.addEventListener('pointerdown', (e) => startDrag(e, type, obj, el));
   el.addEventListener('dblclick', () => hooks.open?.(type, obj));
+  el.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!(app.selected?.type === type && app.selected.id === obj.id)) select(type, obj.id); hooks.context?.(e, type, obj); });
   return el;
 }
 
@@ -94,6 +110,7 @@ function startDrag(e, type, obj, el) {
   const startT = obj.start ?? layout(app.project).items.find((x) => x.clip.id === obj.id)?.start ?? 0;
   const orig = JSON.parse(JSON.stringify(obj));
   let moved = false;
+  if (e.button === 2) return; // الزر الأيمن للقائمة
   el.setPointerCapture(e.pointerId);
   dragging = true;
   if (!(app.selected?.type === type && app.selected.id === obj.id)) { app.selected = { type, id: obj.id }; emit('select'); }

@@ -63,6 +63,7 @@ export async function openSettings() {
     h('div.row', {}, h('label', {}, 'الواجهة'), seg([['auto', 'تلقائي'], ['mobile', 'جوال'], ['tablet', 'تابلت'], ['laptop', 'لابتوب']], s.ui || 'auto', (v) => { s.ui = v; saveSettings(); window.__applyUI?.(); })),
     h('p.hint', {}, 'تلقائيًا: الجوال للشاشات الضيقة، والتابلت للشاشات المتوسطة واللمس، واللابتوب للشاشة العريضة مع الفأرة.'),
     h('div.row', {}, btn('المكتبة (خطوطي وملصقاتي ومؤثراتي)', () => import('./library.js').then((m) => m.openLibrary()), { icon: 'library' }), btn('اختبار أداء الجهاز', () => openBenchmark(), { icon: 'speed' })),
+    h('div.row', {}, btn('دليل الأدوات', () => import('./guide.js').then((m) => m.openGuide()), { icon: 'help' }), btn('اختصارات لوحة المفاتيح', () => import('../keys.js').then((m) => m.openKeys()), { icon: 'keyboard' })),
   );
   body.append(
     h('div.row', {}, h('label', {}, 'حفظ الملفات'), seg([['ref', 'إشارة للأصل (بلا نسخ)'], ['copy', 'نسخة داخل البرنامج']], s.copyAlways ? 'copy' : 'ref', (v) => { s.copyAlways = v === 'copy'; saveSettings(); })),

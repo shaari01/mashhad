@@ -220,5 +220,6 @@ window.addEventListener('pagehide', () => saveNow().catch(() => {}));
   window.__app = app; // للاختبارات الآلية
   window.__lib = lib;
   window.__toolTab = toolTab;
+  window.__guide = async () => { const g = await import('./ui/panels/guide.js'); const ic = await import('./ui/icons.js'); return { data: g.guideData(), basics: g.GUIDE_BASICS, uis: g.GUIDE_UIS, keys: g.GENERAL_KEYS(), intro: g.GUIDE_INTRO, icons: Object.fromEntries(g.guideData().flatMap((t) => [t, ...t.tools]).map((x) => [x.icon, ic.icon(x.icon, 48)])) }; };
   document.body.dataset.ready = '1';
 })();

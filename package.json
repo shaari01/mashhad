@@ -8,7 +8,8 @@
     "preview": "vite preview",
     "test": "node --test tests/unit/*.test.js",
     "test:e2e": "node --test --test-concurrency=1 tests/e2e/*.test.mjs",
-    "icons": "node tools/make-icons.mjs"
+    "icons": "node tools/make-icons.mjs",
+    "guide": "node tools/make-guide.mjs"
   },
   "author": "",
   "license": "UNLICENSED",

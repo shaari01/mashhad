@@ -433,3 +433,17 @@ body.pan #st-hand { color: var(--acc); background: var(--acc-soft); }
 body.ui-laptop .tool { height: 52px; font-size: 11px; }
 .fs .menubar, .fs .ptabs, .fs .media, .fs .side, .fs .statusbar { display: none !important; }
 body.ui-laptop .timeline { padding-top: 10px; }
+/* دليل الأدوات */
+.guide .gsearch { width: 100%; margin: 6px 0; }
+.guide .gnav { flex-wrap: wrap; margin-bottom: 4px; }
+.guide .gnav .chip { display: inline-flex; align-items: center; gap: 4px; }
+.guide .gnav .ico { width: 16px; height: 16px; }
+.guide .gdl a.btn { text-decoration: none; }
+.guide .gh { display: flex; align-items: center; gap: 6px; color: var(--acc); margin: 14px 0 2px; scroll-margin-top: 8px; }
+.guide .gh .ico { width: 18px; height: 18px; }
+.guide .grow { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.guide .gico { color: var(--ico); flex: none; display: grid; }
+.guide .gname { min-width: 92px; font-size: 14px; flex: none; }
+.guide .gdesc { flex: 1; font-size: 13px; color: var(--dim); }
+.guide kbd { font-size: 11px; }
+.guide .gkey { min-width: 110px; text-align: right; }

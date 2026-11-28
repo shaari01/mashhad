@@ -16,6 +16,7 @@ import '@fontsource/reem-kufi/arabic-400.css';
 import '@fontsource/reem-kufi/arabic-700.css';
 import '@fontsource/lalezar/arabic-400.css';
 import '@fontsource/jomhuria/arabic-400.css';
+import './assets/fonts/fonts.css';
 
 export { FONTS, fontInfo } from './fontlist.js';
 

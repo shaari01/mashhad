@@ -35,3 +35,26 @@ test('حركات النص: دخول وخروج وأثناء الظهور', { tim
     srv.stop();
   }
 });
+
+test('خطوط كلمة: ثلث وديواني وكوفي مربع، واللطيفة مخفية حتى تُختار', { timeout: 120000 }, async () => {
+  const { startServer: ss, openApp: oa } = await import('./helpers.mjs');
+  const srv = await ss(4198);
+  const { browser, page, errors } = await oa(srv.url);
+  try {
+    const ok = await page.evaluate(async () => {
+      const r = {};
+      for (const f of ['Layla Thuluth', 'Layla Diwani', 'Satare Kufic']) { await document.fonts.load(`40px "${f}"`, 'بسم'); r[f] = document.fonts.check(`40px "${f}"`, 'بسم'); }
+      return r;
+    });
+    assert.deepEqual(Object.values(ok), [true, true, true]);
+    await page.evaluate(() => { document.querySelector('[data-tab="text"]').click(); document.querySelector('[data-tool="text"]').click(); });
+    await page.getByRole('button', { name: 'نص جديد' }).click();
+    const names = await page.locator('.sheet .chip small').allTextContents();
+    for (const n of ['ثلث', 'ديواني', 'كوفي مربع']) assert.ok(names.includes(n), n);
+    assert.ok(!names.includes('المسيري') && !names.includes('جمهورية'), 'اللطيفة مخفية');
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    srv.stop();
+  }
+});

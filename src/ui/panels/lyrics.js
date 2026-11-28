@@ -1,5 +1,5 @@
 // كلمات الأغاني بالنقر، والكاراوكي، وعلامات الإيقاع
-import { app, edit, commit, select } from '../../app.js';
+import { app, edit, commit, select, shown } from '../../app.js';
 import { layout, fmtTime } from '../../core/timeline.js';
 import { clone } from '../../core/project.js';
 import { parseLyrics, tapLine, untapLine, finishLyrics, applyLyrics, defaultLyricStyle, addBeat, detectBeats } from '../../core/lyrics.js';
@@ -106,7 +106,7 @@ export function openLyricsPanel() {
     const upd = (fn) => edit('شكل الكلمات', (pp) => { fn(pp.lyrics.style); applyLyrics(pp); });
     body.append(h('div.row', {}, h('label', {}, 'كاراوكي'), seg([['on', 'تلوين الكلمة الحالية'], ['off', 'بلا']], s.karaoke ? 'on' : 'off', (v) => upd((st) => { st.karaoke = v === 'on'; }))));
     const fonts = h('div.chips');
-    for (const f of FONTS) fonts.append(h('button.chip' + (s.font === f.id ? '.on' : ''), { style: { fontFamily: `"${f.id}"`, fontSize: '18px' }, onclick: () => upd((st) => { st.font = f.id; }) }, 'غنّي', h('small', { style: { fontFamily: 'Cairo', fontSize: '11px' } }, f.label)));
+    for (const f of FONTS) if (f.id === s.font || shown('fonts', f.id)) fonts.append(h('button.chip' + (s.font === f.id ? '.on' : ''), { style: { fontFamily: `"${f.id}"`, fontSize: '18px' }, onclick: () => upd((st) => { st.font = f.id; }) }, 'غنّي', h('small', { style: { fontFamily: 'Cairo', fontSize: '11px' } }, f.label)));
     body.append(fonts);
     body.append(slider('الحجم', { min: 0.03, max: 0.16, step: 0.005, value: s.size, fmt: (v) => Math.round(v * 100), onchange: (v) => upd((st) => { st.size = v; }) }));
     body.append(colorRow('لون النص', s.color, (c) => upd((st) => { st.color = c; })));

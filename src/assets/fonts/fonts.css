@@ -1,0 +1,4 @@
+/* خطوط كلمة الإضافية (ثلث، وديواني، وكوفي مربع). الملفات كما هي دون تعديل، بترخيص SIL OFL 1.1 (انظر OFL-*.txt). */
+@font-face { font-family: 'Layla Thuluth'; src: url('./LaylaThuluth.ttf') format('truetype'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Layla Diwani'; src: url('./LaylaDiwani.ttf') format('truetype'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Satare Kufic'; src: url('./SatareKUFIC-Bold.ttf') format('truetype'); font-weight: 100 900; font-display: swap; }

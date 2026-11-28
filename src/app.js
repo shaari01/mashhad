@@ -4,6 +4,7 @@ import { History } from './core/history.js';
 import { layout } from './core/timeline.js';
 import * as db from './storage/db.js';
 import * as lib from './media/library.js';
+import { SOFT_FONTS } from './fontlist.js';
 
 export const app = {
   project: newProject(),
@@ -138,12 +139,16 @@ export async function loadSettings() {
   if (s) app.settings = { ...app.settings, ...s, transcribe: { ...app.settings.transcribe, ...(s.transcribe || {}) } };
 }
 // العناصر التي أخفاها المستخدم من القوائم (من «المكتبة»)
-export const shown = (kind, id) => !(app.settings.hidden?.[kind] || []).includes(id);
+// وبعض العناصر مخفية افتراضيًا (الخطوط اللطيفة) حتى يُظهرها المستخدم
+const DEF_HIDDEN = { fonts: SOFT_FONTS };
+export const shown = (kind, id) => !(app.settings.hidden?.[kind] || []).includes(id) && !(DEF_HIDDEN[kind]?.includes(id) && !(app.settings.unhidden?.[kind] || []).includes(id));
 export async function setShown(kind, id, on) {
   const h = (app.settings.hidden ||= {});
-  const l = new Set(h[kind] || []);
-  if (on) l.delete(id); else l.add(id);
+  const u = (app.settings.unhidden ||= {});
+  const l = new Set(h[kind] || []), m = new Set(u[kind] || []);
+  if (on) { l.delete(id); m.add(id); } else { l.add(id); m.delete(id); }
   h[kind] = [...l];
+  u[kind] = [...m];
   await saveSettings();
 }
 export async function saveSettings() { await db.put('kv', clone(app.settings), 'settings'); }

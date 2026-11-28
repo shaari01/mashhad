@@ -14,6 +14,7 @@ test('المرحلة 4: ملصقات وطبقات ومؤثرات وتجميد', 
     // إيموجي
     await page.evaluate(() => window.__app.preview.seek(0.5));
     await tool(page, 'sticker');
+    await page.locator('.sheet .seg button', { hasText: 'إيموجي' }).click();
     await page.locator('.sheet .grid .cell', { hasText: '😂' }).click();
     let p = await proj(page);
     assert.equal(p.overlays.length, 1);
@@ -31,14 +32,14 @@ test('المرحلة 4: ملصقات وطبقات ومؤثرات وتجميد', 
 
     // سهم وفقاعة كلام
     await page.locator('.sheet button', { hasText: 'ملصق آخر' }).click();
-    await page.locator('.sheet .seg button', { hasText: 'أشكال وأسهم' }).click();
+    await page.locator('.sheet .seg button', { hasText: 'أسهم وأشكال' }).click();
     await page.locator('.sheet .grid .cell[aria-label="سهم"]').click();
     await page.locator('.sheet button', { hasText: 'ملصق آخر' }).click();
-    await page.locator('.sheet .seg button', { hasText: 'فقاعات كلام' }).click();
+    await page.locator('.sheet .seg button', { hasText: 'فقاعات'  }).click();
     await page.locator('.sheet .grid .cell', { hasText: 'ههههه' }).click();
     // GIF متحرك
     await page.locator('.sheet button', { hasText: 'ملصق آخر' }).click();
-    await page.locator('.sheet .seg button', { hasText: 'ملصقاتك' }).click();
+    await page.locator('.sheet .seg button', { hasText: 'ملصقاتي' }).click();
     await chooseFiles(page, () => page.getByText('استورد PNG شفاف أو GIF').click(), ['sticker.gif']);
     await waitFor(page, () => window.__app.project.overlays.length === 4);
     p = await proj(page);

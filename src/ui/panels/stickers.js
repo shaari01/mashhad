@@ -2,7 +2,9 @@
 import { app, edit, live, commit, select, findSelected } from '../../app.js';
 import { overlayExtras } from './extras.js';
 import { layout, fmtTime } from '../../core/timeline.js';
-import { newOverlay, SHAPES } from '../../engine/overlays.js';
+import { newOverlay, SHAPES, STICKER_IN, STICKER_OUT } from '../../engine/overlays.js';
+import { CARTOONS, drawCartoon } from '../../engine/cartoons.js';
+import { shown } from '../../app.js';
 import * as lib from '../../media/library.js';
 import { listInbox, removeInbox, APP_LABEL } from '../../media/inbox.js';
 import { h, btn, slider, seg, openSheet, refreshSheet, toast } from '../dom.js';
@@ -36,12 +38,27 @@ function overlayFromRecord(rec, pip = false) {
 export function openStickerPanel() {
   const cur = app.selected?.type === 'overlay' ? findSelected() : null;
   if (cur && (cur.kind === 'video' || cur.border)) select(null);
-  let tab = 'emoji';
+  let tab = 'cartoon';
   openSheet('sticker', 'ملصق', (body) => {
     const sel = app.selected?.type === 'overlay' ? findSelected() : null;
     if (sel) return overlayEditor(body, sel);
-    body.append(seg([['emoji', 'إيموجي'], ['shape', 'أشكال وأسهم'], ['bubble', 'فقاعات كلام'], ['mine', 'ملصقاتك']], tab, (v) => { tab = v; refreshSheet(); }));
+    body.append(seg([['cartoon', 'كرتون'], ['animated', 'متحركة'], ['emoji', 'إيموجي'], ['bubble', 'فقاعات'], ['shape', 'أسهم وأشكال'], ['mine', 'ملصقاتي وGIF']], tab, (v) => { tab = v; refreshSheet(); }));
     const grid = h('div.grid');
+    if (tab === 'cartoon' || tab === 'animated') {
+      let raf = 0;
+      const cells = [];
+      for (const [k, c] of Object.entries(CARTOONS)) {
+        if (!!c.anim !== (tab === 'animated') || !shown('cartoons', k)) continue;
+        const cv = h('canvas', { width: 56, height: 56 });
+        cells.push([cv, k]);
+        grid.append(h('button.cell', { 'aria-label': c.label, title: c.label, 'data-cartoon': k, onclick: () => addOverlay({ kind: 'cartoon', content: k, size: 0.32, animIn: c.anim ? 'zoom' : 'pop' }) }, cv));
+      }
+      const paint = (t) => { for (const [cv, k] of cells) { const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 56, 56); g.translate(28, 28); drawCartoon(g, k, 50, t); } };
+      paint(0.3);
+      if (tab === 'animated') { const t0 = performance.now(); const loop = () => { paint((performance.now() - t0) / 1000); raf = requestAnimationFrame(loop); }; raf = requestAnimationFrame(loop); }
+      body.append(grid, h('p.hint', {}, 'رسوم أصلية لبرنامج مشهد. أضف ملصقاتك وصورك المتحركة GIF من «ملصقاتي».'));
+      return () => cancelAnimationFrame(raf);
+    }
     if (tab === 'emoji') {
       for (const e of EMOJI) grid.append(h('button.cell', { onclick: () => addOverlay({ kind: 'emoji', content: e, size: 0.25 }) }, e));
     } else if (tab === 'shape') {
@@ -99,7 +116,7 @@ export function inboxSection(body, type, onImport) {
 function overlayEditor(body, o) {
   const isMedia = o.kind === 'image' || o.kind === 'video' || o.kind === 'anim';
   body.append(h('div.row', {}, btn('ملصق آخر', () => { select(null); refreshSheet(); }, { icon: 'plus' }),
-    h('span.hint', {}, o.kind === 'emoji' ? o.content : o.kind === 'shape' ? SHAPES[o.content] : o.kind === 'video' ? 'فيديو فوق فيديو' : 'صورة')));
+    h('span.hint', {}, o.kind === 'emoji' ? o.content : o.kind === 'shape' ? SHAPES[o.content] : o.kind === 'cartoon' ? CARTOONS[o.content]?.label : o.kind === 'video' ? 'فيديو فوق فيديو' : 'صورة')));
   body.append(h('p.hint', {}, 'اسحب الملصق على المعاينة لتحريكه، وكبّره بإصبعين.'));
   body.append(slider('الحجم', { min: 0.05, max: 1.2, step: 0.01, value: o.size, fmt: (v) => Math.round(v * 100), oninput: (v) => { o.size = v; live(); }, onchange: () => commit('حجم الملصق') }));
   body.append(slider('الدوران', { min: -180, max: 180, step: 1, value: o.rot || 0, fmt: (v) => v + '°', oninput: (v) => { o.rot = v; live(); }, onchange: () => commit('دوران الملصق') }));
@@ -124,7 +141,9 @@ function overlayEditor(body, o) {
       if (rec?.duration) body.append(slider('يبدأ الفيديو من', { min: 0, max: Math.max(0.1, rec.duration - 0.2), step: 0.05, value: o.srcIn || 0, fmt: (v) => fmtTime(v, true), oninput: (v) => { o.srcIn = v; live(); }, onchange: () => commit('بداية الفيديو') }));
     }
   }
-  body.append(h('div.row', {}, h('label', {}, 'الدخول'), seg([['pop', 'قفزة'], ['fade', 'تلاشٍ'], ['zoom', 'تكبير'], ['none', 'بلا']], o.animIn, (v) => edit('حركة', () => { o.animIn = v; }))));
+  const chips = (cur, list, pick) => { const el = h('div.chips', { style: { flexWrap: 'wrap' } }); for (const [k, l] of Object.entries(list)) el.append(h('button.chip' + (cur === k ? '.on' : ''), { 'data-k': k, onclick: () => pick(k) }, l)); return el; };
+  body.append(h('p.hint', {}, 'الدخول'), chips(o.animIn, STICKER_IN, (v) => { edit('دخول الملصق', () => { o.animIn = v; }); app.preview.seek(o.start + 0.01); }));
+  body.append(h('p.hint', {}, 'الخروج'), chips(o.animOut, STICKER_OUT, (v) => { edit('خروج الملصق', () => { o.animOut = v; }); app.preview.seek(Math.max(o.start, o.end - 0.6)); }));
   const T = Math.max(0.5, layout(app.project).duration);
   body.append(slider('يظهر عند', { min: 0, max: T, step: 0.05, value: o.start, fmt: (v) => fmtTime(v, true), oninput: (v) => { const d = o.end - o.start; o.start = v; o.end = v + d; live(); }, onchange: () => commit('توقيت') }));
   body.append(slider('المدة', { min: 0.2, max: Math.max(1, T), step: 0.05, value: o.end - o.start, fmt: (v) => v.toFixed(1) + ' ث', oninput: (v) => { o.end = o.start + v; live(); }, onchange: () => commit('مدة') }));

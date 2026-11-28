@@ -2,11 +2,16 @@
 // وفيديو أو صورة فوق فيديو (PiP). مع حركة دخول، وتتبع حركة، وإزالة الخلفية الخضراء.
 import { clamp } from '../core/timeline.js';
 import { chromaKey } from './chroma.js';
+import { drawCartoon } from './cartoons.js';
+
+// حركات دخول الملصق وخروجه
+export const STICKER_IN = { pop: 'قفزة', fade: 'تلاشٍ', zoom: 'تكبير', drop: 'سقوط', slide: 'من الجانب', spin: 'دوران', none: 'بلا' };
+export const STICKER_OUT = { fade: 'تلاشٍ', pop: 'تصغير', slide: 'إلى الجانب', spin: 'دوران', fly: 'طيران للأعلى', none: 'بلا' };
 
 export function newOverlay(o = {}) {
   return {
     id: 'ovl_' + Math.random().toString(36).slice(2, 10),
-    kind: 'emoji', // emoji | shape | image | anim | video
+    kind: 'emoji', // emoji | shape | cartoon | image | anim | video
     content: '😂',
     mediaId: null,
     start: 0,
@@ -140,20 +145,36 @@ export function drawOverlays(ctx, W, H, project, t, frames, assets) {
   for (const o of project.overlays || []) {
     if (t < o.start || t >= o.end || o.hidden) continue;
     const local = t - o.start, dur = o.end - o.start;
-    let sc = 1, alpha = o.opacity ?? 1;
-    const ad = Math.min(0.35, dur / 3);
-    if (o.animIn === 'pop' && local < ad) { const q = local / ad; sc *= Math.max(0.01, backOut(q)); alpha *= Math.min(1, q * 3); }
-    if (o.animIn === 'fade' && local < ad) alpha *= local / ad;
-    if (o.animIn === 'zoom' && local < ad) sc *= 0.2 + 0.8 * (local / ad);
-    if (o.animOut === 'fade' && dur - local < ad) alpha *= (dur - local) / ad;
-    if (o.animOut === 'pop' && dur - local < ad) sc *= Math.max(0.01, (dur - local) / ad);
-    const pos = overlayPos(o, t);
+    let sc = 1, alpha = o.opacity ?? 1, mx = 0, my = 0, mr = 0;
+    const ad = Math.min(o.animDur || 0.35, dur / 3);
     const w = o.size * S;
+    if (local < ad) {
+      const q = local / ad, e = 1 - Math.pow(1 - q, 3);
+      switch (o.animIn) {
+        case 'pop': sc *= Math.max(0.01, backOut(q)); alpha *= Math.min(1, q * 3); break;
+        case 'fade': alpha *= q; break;
+        case 'zoom': sc *= 0.2 + 0.8 * q; break;
+        case 'drop': my -= (1 - e) * H * 0.6; { const b = Math.max(0, Math.sin(q * Math.PI * 3)) * (1 - q) * w * 0.25; my -= b; } break;
+        case 'slide': mx += (1 - e) * W * 0.7; alpha *= Math.min(1, q * 2); break;
+        case 'spin': mr += (1 - e) * Math.PI * 2; sc *= 0.2 + 0.8 * e; break;
+      }
+    }
+    if (dur - local < ad) {
+      const q = (dur - local) / ad, e = 1 - Math.pow(1 - q, 3); // 1 ظاهر ← 0 مختفٍ
+      switch (o.animOut) {
+        case 'fade': alpha *= q; break;
+        case 'pop': sc *= Math.max(0.01, q); break;
+        case 'slide': mx -= (1 - e) * W * 0.7; alpha *= Math.min(1, q * 2); break;
+        case 'spin': mr -= (1 - e) * Math.PI * 2; sc *= Math.max(0.01, q); break;
+        case 'fly': my -= (1 - q) * (1 - q) * H * 0.6; alpha *= Math.min(1, q * 1.5); break;
+      }
+    }
+    const pos = overlayPos(o, t);
     let h = w;
     ctx.save();
     ctx.globalAlpha = clamp(alpha, 0, 1);
-    ctx.translate(pos.x * W, pos.y * H);
-    ctx.rotate(((o.rot || 0) * Math.PI) / 180);
+    ctx.translate(pos.x * W + mx, pos.y * H + my);
+    ctx.rotate(((o.rot || 0) * Math.PI) / 180 + mr);
     ctx.scale((o.flip ? -1 : 1) * sc, sc);
     if (o.kind === 'emoji') {
       ctx.font = `${w * 0.85}px "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
@@ -161,6 +182,8 @@ export function drawOverlays(ctx, W, H, project, t, frames, assets) {
       ctx.fillText(o.content, 0, w * 0.05);
     } else if (o.kind === 'shape') {
       h = drawShape(ctx, o, w);
+    } else if (o.kind === 'cartoon') {
+      drawCartoon(ctx, o.content, w, local);
     } else {
       const f = frames?.get(o.id);
       if (f && f.w) {

@@ -15,6 +15,7 @@ test('المرحلة 6: تتبع وشاشة خضراء وترجمة', { timeout:
     // ملصق فوق المربع المتحرك ثم تتبعه
     await page.evaluate(() => window.__app.preview.seek(0));
     await tool(page, 'sticker');
+    await page.locator('.sheet .seg button', { hasText: 'إيموجي' }).click();
     await page.locator('.sheet .grid .cell', { hasText: '😂' }).click();
     await waitFor(page, () => window.__app.project.overlays.length === 1);
     await page.evaluate(() => { const o = window.__app.project.overlays[0]; o.start = 0; o.end = 3.6; o.x = 78 / 360; o.y = 168 / 640; o.size = 0.15; });

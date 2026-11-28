@@ -89,7 +89,7 @@ test('ملاحظات علي: الواجهة والأدوات الجديدة', { 
     await page.locator('.sheet .trow').nth(1).getByRole('button', { name: 'من المؤشر' }).click();
     assert.ok(Math.abs((await proj(page)).texts[0].end - 2.5) < 0.02);
     await page.locator('.sheet .seg button', { hasText: 'الحركة' }).click();
-    await page.locator('.sheet .chip', { hasText: 'آلة كاتبة' }).first().click();
+    await page.locator('.sheet .chip', { hasText: 'حرفًا حرفًا' }).first().click();
     assert.equal((await proj(page)).texts[0].animIn, 'type');
     assert.equal(await page.locator('.sheet .chip', { hasText: 'دوران' }).count(), 0, 'الحركات الإضافية للابتوب فقط');
     await page.click('#sheet-close');

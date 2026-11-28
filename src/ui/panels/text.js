@@ -2,7 +2,7 @@
 // وتوقيت الظهور. يُسحب النص على المعاينة لتغيير مكانه.
 import { app, edit, live, commit, select, findSelected, shown } from '../../app.js';
 import { layout, fmtTime } from '../../core/timeline.js';
-import { newText, ANIMS, ANIMS_PRO } from '../../engine/text.js';
+import { newText, ANIMS_PRO, ENTER, EXIT, LOOP } from '../../engine/text.js';
 import { FONTS, ensureFont } from '../../fonts.js';
 import { h, btn, slider, seg, openSheet, refreshSheet, toast } from '../dom.js';
 
@@ -59,10 +59,11 @@ export function openTextPanel() {
       }
       body.append(slider('الميلان', { min: -30, max: 30, step: 1, value: tx.rotation || 0, fmt: (v) => v + '°', oninput: (v) => { tx.rotation = v; live(); }, onchange: () => commit('ميلان') }));
     } else if (tab === 'anim') {
-      body.append(h('p.hint', {}, 'حركة الظهور'), animChips(tx.animIn, (v) => { edit('حركة', () => { tx.animIn = v; }); app.preview.seek(tx.start + 0.01); playRange(tx.start, Math.min(tx.end, tx.start + (tx.animDur || 0.4) + 0.6)); }));
-      body.append(h('p.hint', {}, 'حركة الاختفاء'), animChips(tx.animOut, (v) => { edit('حركة', () => { tx.animOut = v; }); playRange(Math.max(tx.start, tx.end - (tx.animDur || 0.4) - 0.6), tx.end + 0.05); }));
+      body.append(h('p.hint', {}, 'الدخول'), animChips(tx.animIn, (v) => { edit('حركة الدخول', () => { tx.animIn = v; }); app.preview.seek(tx.start + 0.01); playRange(tx.start, Math.min(tx.end, tx.start + (tx.animDur || 0.4) + 0.6)); }, ENTER, 'in'));
+      body.append(h('p.hint', {}, 'الخروج'), animChips(tx.animOut, (v) => { edit('حركة الخروج', () => { tx.animOut = v; }); playRange(Math.max(tx.start, tx.end - (tx.animDur || 0.4) - 0.6), tx.end + 0.05); }, EXIT, 'out'));
+      body.append(h('p.hint', {}, 'أثناء الظهور'), animChips(tx.animLoop || 'none', (v) => { edit('حركة أثناء الظهور', () => { tx.animLoop = v; }); playRange(tx.start, Math.min(tx.end, tx.start + 2.5)); }, LOOP, 'loop'));
       if (!isDesktop()) body.append(h('p.hint', {}, 'على اللابتوب تظهر حركات إضافية أكثر.'));
-      body.append(slider('مدة الحركة', { min: 0.1, max: 1.5, step: 0.05, value: tx.animDur, fmt: (v) => v.toFixed(2) + ' ث', onchange: (v) => edit('مدة الحركة', () => { tx.animDur = v; }) }));
+      body.append(slider('مدة الحركة', { min: 0.1, max: 2, step: 0.05, value: tx.animDur, fmt: (v) => v.toFixed(2) + ' ث', onchange: (v) => edit('مدة الحركة', () => { tx.animDur = v; }) }));
     } else {
       // توقيت دقيق (للأغاني): أدخل الثانية بالضبط، أو حرّك بخطوات صغيرة، أو خذ موضع المؤشر
       const T = Math.max(0.5, layout(app.project).duration);
@@ -93,13 +94,13 @@ export function colorRow(label, value, onpick) {
 
 export const isDesktop = () => matchMedia('(pointer: fine) and (min-width: 900px)').matches;
 
-function animChips(value, onpick) {
-  const el = h('div.chips', { style: { flexWrap: 'wrap' } });
-  const all = { ...ANIMS, ...(isDesktop() ? ANIMS_PRO : {}) };
+function animChips(value, onpick, base, kind) {
+  const el = h('div.chips', { style: { flexWrap: 'wrap' }, 'data-anim': kind });
+  const all = { ...base, ...(kind !== 'loop' && isDesktop() ? ANIMS_PRO : {}) };
   if (!all[value] && ANIMS_PRO[value]) all[value] = ANIMS_PRO[value];
   for (const [k, label] of Object.entries(all)) {
     if (k !== 'none' && k !== value && !shown('anims', k)) continue;
-    el.append(h('button.chip' + (value === k ? '.on' : ''), { onclick: () => onpick(k) }, label));
+    el.append(h('button.chip' + (value === k ? '.on' : ''), { 'data-k': k, onclick: () => onpick(k) }, label));
   }
   return el;
 }

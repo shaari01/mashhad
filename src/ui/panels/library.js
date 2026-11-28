@@ -5,7 +5,7 @@ import { FONTS } from '../../fonts.js';
 import { addFontFile, removeFont } from '../../media/userfonts.js';
 import { FILTERS, EFFECTS } from '../../engine/effects.js';
 import { TRANSITIONS } from '../../engine/transitions.js';
-import { ANIMS, ANIMS_PRO } from '../../engine/text.js';
+import { ANIMS, ANIMS_PRO, EXIT, LOOP } from '../../engine/text.js';
 import { SFX } from '../../engine/sfx.js';
 import * as lib from '../../media/library.js';
 import * as db from '../../storage/db.js';
@@ -83,7 +83,7 @@ async function render() {
     group('الفلاتر', 'filters', Object.entries(FILTERS).filter(([k]) => k !== 'none').map(([k, f]) => [k, f.label]));
     group('التأثيرات المرئية', 'effects', Object.entries(EFFECTS));
     group('الانتقالات', 'transitions', Object.entries(TRANSITIONS).filter(([k]) => k !== 'none').map(([k, t]) => [k, t.label || t]));
-    group('حركات النص', 'anims', Object.entries({ ...ANIMS, ...ANIMS_PRO }).filter(([k]) => k !== 'none'));
+    group('حركات النص', 'anims', Object.entries({ ...ANIMS, ...EXIT, ...LOOP, ...ANIMS_PRO }).filter(([k]) => k !== 'none'));
     group('المؤثرات الصوتية', 'sfx', SFX.map((s) => [s.id, s.label]));
   }
   const { hydrateIcons } = await import('../icons.js');

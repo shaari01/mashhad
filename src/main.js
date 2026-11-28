@@ -18,6 +18,7 @@ import { openExport } from './ui/panels/export.js';
 import { openSettings } from './ui/panels/projects.js';
 import { installShell, setShellHooks, showHome, openEditor, applyUI } from './ui/shell.js';
 import { openGuide } from './ui/panels/guide.js';
+import { openFxPanel } from './ui/panels/fx.js';
 import { openTextPanel, addText } from './ui/panels/text.js';
 import { openStickerPanel, openPipPanel } from './ui/panels/stickers.js';
 import { installFeatures } from './features.js';
@@ -161,7 +162,7 @@ window.addEventListener('pagehide', () => saveNow().catch(() => {}));
     openSettings,
     openGuide,
     openText: (o, add) => { if (add) select(null); openTextPanel(); },
-    openOverlay: (o, add) => { if (add) { select(null); return openStickerPanel(); } (['video', 'image', 'anim'].includes(o?.kind) && o.border ? openPipPanel : openStickerPanel)(); },
+    openOverlay: (o, add) => { const fx = o && (o.kind === 'fx' || o.fx); if (add) { select(null); return fx ? openFxPanel() : openStickerPanel(); } (fx ? openFxPanel : ['video', 'image', 'anim'].includes(o?.kind) && o.border ? openPipPanel : openStickerPanel)(); },
   });
   installShell();
   window.__applyUI = applyUI;

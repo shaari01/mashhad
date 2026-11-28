@@ -3,6 +3,7 @@
 import { clamp } from '../core/timeline.js';
 import { chromaKey } from './chroma.js';
 import { drawCartoon } from './cartoons.js';
+import { drawFx, FXLIB } from './fxlib.js';
 
 // حركات دخول الملصق وخروجه
 export const STICKER_IN = { pop: 'قفزة', fade: 'تلاشٍ', zoom: 'تكبير', drop: 'سقوط', slide: 'من الجانب', spin: 'دوران', none: 'بلا' };
@@ -173,6 +174,8 @@ export function drawOverlays(ctx, W, H, project, t, frames, assets) {
     let h = w;
     ctx.save();
     ctx.globalAlpha = clamp(alpha, 0, 1);
+    const blend = o.blend || (o.kind === 'fx' ? FXLIB[o.content]?.blend : null);
+    if (blend && blend !== 'normal') ctx.globalCompositeOperation = blend;
     ctx.translate(pos.x * W + mx, pos.y * H + my);
     ctx.rotate(((o.rot || 0) * Math.PI) / 180 + mr);
     ctx.scale((o.flip ? -1 : 1) * sc, sc);
@@ -184,6 +187,13 @@ export function drawOverlays(ctx, W, H, project, t, frames, assets) {
       h = drawShape(ctx, o, w);
     } else if (o.kind === 'cartoon') {
       drawCartoon(ctx, o.content, w, local);
+    } else if (o.kind === 'fx') {
+      // طبقة تأثير: المنطقة نسبة من الإطار كله (1 = الإطار كاملًا)
+      const fw = o.size * W, fh = o.size * H;
+      drawFx(ctx, o.content, fw, fh, local, dur, o);
+      ctx.restore();
+      overlayBoxes.set(o.id, { x: (pos.x * W - fw / 2) / W, y: (pos.y * H - fh / 2) / H, w: fw / W, h: fh / H });
+      continue;
     } else {
       const f = frames?.get(o.id);
       if (f && f.w) {

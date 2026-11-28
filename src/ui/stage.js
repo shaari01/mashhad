@@ -15,7 +15,11 @@ function hit(nx, ny) {
     if (sel?.type === p.type) { const b = p.boxes().get(sel.id); if (b && inside(b, nx, ny)) return { p, id: sel.id }; }
   }
   for (const p of [...providers].reverse()) {
-    for (const [id, b] of [...p.boxes()].reverse()) if (inside(b, nx, ny)) return { p, id };
+    for (const [id, b] of [...p.boxes()].reverse()) {
+      if (!inside(b, nx, ny)) continue;
+      if (p.get(id)?.kind === 'fx') continue; // طبقات التأثير تُختار من شريط الطبقات لا باللمس
+      return { p, id };
+    }
   }
   return null;
 }

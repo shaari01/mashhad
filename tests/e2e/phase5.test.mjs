@@ -33,7 +33,7 @@ test('المرحلة 5: فلاتر ومؤثرات وخط زمني', { timeout: 3
     await page.click('#sheet-close');
 
     // مؤثر مرئي وإطار
-    await tool(page, 'effects');
+    await tool(page, 'clipfx');
     await page.locator('.sheet .seg button', { hasText: 'كامل المقطع' }).click();
     await page.locator('.sheet .chip').first().click();
     p = await proj(page);

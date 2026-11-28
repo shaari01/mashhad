@@ -7,6 +7,7 @@ import { FILTERS, EFFECTS } from '../../engine/effects.js';
 import { TRANSITIONS } from '../../engine/transitions.js';
 import { ANIMS, ANIMS_PRO, EXIT, LOOP } from '../../engine/text.js';
 import { CARTOONS } from '../../engine/cartoons.js';
+import { FXLIB } from '../../engine/fxlib.js';
 import { SFX } from '../../engine/sfx.js';
 import * as lib from '../../media/library.js';
 import * as db from '../../storage/db.js';
@@ -82,9 +83,10 @@ async function render() {
       for (const f of uf) box.append(h('div.list-item', {}, h('div.meta', {}, h('b', {}, f.label)), btn('', async () => { app.settings.userFilters = uf.filter((x) => x.id !== f.id); await saveSettings(); render(); }, { icon: 'delete', cls: 'danger' })));
     }
     group('الفلاتر', 'filters', Object.entries(FILTERS).filter(([k]) => k !== 'none').map(([k, f]) => [k, f.label]));
-    group('التأثيرات المرئية', 'effects', Object.entries(EFFECTS));
+    group('مؤثرات المقطع', 'effects', Object.entries(EFFECTS));
     group('الانتقالات', 'transitions', Object.entries(TRANSITIONS).filter(([k]) => k !== 'none').map(([k, t]) => [k, t.label || t]));
     group('حركات النص', 'anims', Object.entries({ ...ANIMS, ...EXIT, ...LOOP, ...ANIMS_PRO }).filter(([k]) => k !== 'none'));
+    group('مكتبة التأثيرات', 'fxlib', Object.entries(FXLIB).map(([k, f]) => [k, f.label]));
     group('الملصقات الكرتونية', 'cartoons', Object.entries(CARTOONS).map(([k, c]) => [k, c.label]));
     group('المؤثرات الصوتية', 'sfx', SFX.map((s) => [s.id, s.label]));
   }

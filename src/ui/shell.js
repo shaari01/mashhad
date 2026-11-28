@@ -4,6 +4,8 @@ import { app, on, emit, edit, select, undo, redo, saveNow, loadProject, newProj,
 import { clone, uid } from '../core/project.js';
 import { projectDuration, fmtTime } from '../core/timeline.js';
 import { iso } from '../engine/render.js';
+import { FXLIB } from '../engine/fxlib.js';
+import { CARTOONS } from '../engine/cartoons.js';
 import * as db from '../storage/db.js';
 import * as lib from '../media/library.js';
 import { $, h, toast, modal, closeModal, confirmBox, slider, sheetId, closeSheet, cancelSheet, download } from './dom.js';
@@ -160,7 +162,7 @@ export function popMenu(anchor, items) {
 }
 
 // ———— شريط الطبقات: النصوص والملصقات والصور فوق الفيديو ————
-const layerName = (type, o) => type === 'text' ? (o.text || 'نص').split('\n')[0].slice(0, 18) : o.kind === 'emoji' ? o.content : o.label || (o.kind === 'video' ? 'فيديو' : o.kind === 'anim' ? 'متحرك' : 'صورة');
+const layerName = (type, o) => type === 'text' ? (o.text || 'نص').split('\n')[0].slice(0, 18) : o.kind === 'emoji' ? o.content : o.kind === 'fx' ? (FXLIB[o.content]?.label || 'تأثير') : o.kind === 'cartoon' ? (CARTOONS[o.content]?.label || 'ملصق') : o.label || (o.kind === 'video' ? 'فيديو' : o.kind === 'anim' ? 'متحرك' : 'صورة');
 export function renderLayers() {
   const box = $('#layers');
   const p = app.project;
@@ -174,7 +176,7 @@ export function renderLayers() {
     const sel = app.selected?.type === type && app.selected.id === o.id;
     const chip = h('div.lchip' + (sel ? '.sel' : '') + (o.hidden ? '.off' : ''), { role: 'listitem', 'data-layer': o.id });
     const main = h('button', { type: 'button', style: { display: 'flex', alignItems: 'center', gap: '4px', minWidth: 0 }, onclick: () => { select(type, o.id); seekInto(o); (type === 'text' ? hooks.openText : hooks.openOverlay)?.(o); } });
-    main.innerHTML = icon(type === 'text' ? 'text' : o.kind === 'emoji' || o.kind === 'sticker' ? 'sticker' : 'pip', 16).replace('class="ico"', 'class="ico k"');
+    main.innerHTML = icon(type === 'text' ? 'text' : o.kind === 'fx' || o.fx ? 'effects' : ['emoji', 'cartoon', 'shape'].includes(o.kind) ? 'sticker' : 'pip', 16).replace('class="ico"', 'class="ico k"');
     main.append(h('span.nm', {}, layerName(type, o)));
     if (o.locked) main.append(h('span.lk', {}, '🔒'));
     const more = h('button.more', { type: 'button', 'aria-label': 'خيارات الطبقة', html: icon('more', 16) });

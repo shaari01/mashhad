@@ -15,6 +15,7 @@ import { openFilterPanel, openEffectsPanel } from './ui/panels/visual.js';
 import { doReverse, doMute, openImagePanel, openAudioSettings, openNarrator, tabFor, openMulti, openDuck } from './ui/panels/quick.js';
 import { openTrim, doSplit, doDelete, doDuplicate, doReplace, openTransform, openVolume, doDetach } from './ui/panels/clip.js';
 import { openThemes, openSaveTheme } from './ui/panels/themes.js';
+import { openFxPanel } from './ui/panels/fx.js';
 import { toast } from './ui/dom.js';
 import { openLibrary } from './ui/panels/library.js';
 import { renderTimeline, setTimelineHooks, updateTimelineHead } from './ui/timeline.js';
@@ -69,9 +70,11 @@ export function installFeatures({ addMedia } = {}) {
   T('stickers', 3, 'chroma', 'chroma', 'شاشة خضراء', () => overlayTool(openPipPanel), 'إزالة الخلفية الخضراء من فيديو فوق الفيديو');
   T('stickers', 4, 'track', 'track', 'تتبع الحركة', () => overlayTool(openStickerPanel), 'اجعل الملصق يلحق شخصًا أو شيئًا');
   // تأثيرات
-  T('effects', 0, 'effects', 'effects', 'تأثيرات', openEffectsPanel, 'مؤثرات مرئية على المقطع');
-  T('effects', 1, 'filter', 'filter', 'فلاتر', () => openFilterPanel('filter'), 'تصوير نهاري وليلي وفلاتر قليلة مختارة');
-  T('effects', 2, 'fxlib', 'library', 'مكتبتي', () => openLibrary('fx'), 'أظهر المؤثرات والفلاتر أو أخفها، واحذف ما أضفته');
+  T('effects', 0, 'effects', 'effects', 'تأثيرات', () => openFxPanel(), 'انفجار ونار وماء ورياح ومخلوقات وخيال علمي ومرح ورومانسي، كطبقة فوق المقطع');
+  T('effects', 1, 'myfx', 'imgadd', 'تأثيراتي', () => openFxPanel('mine'), 'أضف تأثيراتك المسجلة (شاشة خضراء أو خلفية سوداء أو شفاف)');
+  T('effects', 2, 'filter', 'filter', 'فلاتر', () => openFilterPanel('filter'), 'تصوير نهاري وليلي وفلاتر قليلة مختارة');
+  T('effects', 3, 'clipfx', 'wand', 'مؤثرات المقطع', openEffectsPanel, 'اهتزاز ووميض وفيلم قديم وتوهج على المقطع نفسه');
+  T('effects', 4, 'fxlib', 'library', 'مكتبتي', () => openLibrary('fx'), 'أظهر التأثيرات والفلاتر أو أخفها، واحذف ما أضفته');
   // الثيمات
   T('themes', 0, 'themes', 'palette', 'الثيمات', openThemes, 'قوالب: تذكاري هادئ، مضحك سريع، مناسبة، رومانسي');
   T('themes', 1, 'savetheme', 'template', 'احفظ كثيم', openSaveTheme, 'احفظ أسلوب مشروعك ثيمًا تعيد استخدامه');
@@ -80,7 +83,7 @@ export function installFeatures({ addMedia } = {}) {
   installTimelineMode();
   registerDraggable({ type: 'overlay', boxes: () => overlayBoxes, get: (id) => app.project.overlays.find((o) => o.id === id), sizeKey: 'size' });
   setStoryboardHooks({ between: betweenButton });
-  installStage({ onOpen: (type, obj) => { if (type === 'text') openTextPanel(); if (type === 'overlay') (['video', 'image', 'anim'].includes(obj.kind) && obj.border ? openPipPanel : openStickerPanel)(); } });
+  installStage({ onOpen: (type, obj) => { if (type === 'text') openTextPanel(); if (type === 'overlay') (obj.kind === 'fx' || obj.fx ? openFxPanel : ['video', 'image', 'anim'].includes(obj.kind) && obj.border ? openPipPanel : openStickerPanel)(); } });
   on((w) => { if (w === 'select' && app.preview) app.preview.dirty = true; });
   document.fonts?.addEventListener?.('loadingdone', () => { if (app.preview) app.preview.dirty = true; });
 }
@@ -103,7 +106,7 @@ function installTimelineMode() {
   setTimelineHooks({
     open: (type, obj) => {
       if (type === 'text') openTextPanel();
-      else if (type === 'overlay') (['video', 'image', 'anim'].includes(obj.kind) && obj.border ? openPipPanel : openStickerPanel)();
+      else if (type === 'overlay') (obj.kind === 'fx' || obj.fx ? openFxPanel : ['video', 'image', 'anim'].includes(obj.kind) && obj.border ? openPipPanel : openStickerPanel)();
       else if (type === 'audio') openAudioPanel(obj, obj.kind || 'music');
     },
   });

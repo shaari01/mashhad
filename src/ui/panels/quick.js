@@ -70,9 +70,52 @@ export function openNarrator() {
 export const tabFor = (s) => {
   if (!s) return null;
   if (s.type === 'text') return 'text';
-  if (s.type === 'audio') return 'audio';
-  if (s.type === 'overlay') return 'image';
-  if (s.type === 'clip') return app.project.clips.find((c) => c.id === s.id)?.type === 'image' ? 'image' : 'video';
+  if (s.type === 'audio') return 'music';
+  if (s.type === 'overlay') return 'stickers';
+  if (s.type === 'clip') return 'clip';
   return null;
 };
 export { fmtTime, layout };
+
+// اختيار متعدد: تحديد عدة مقاطع لحذفها أو كتمها أو نسخها أو إعطائها انتقالًا واحدًا
+import * as E from '../../core/edits.js';
+import * as lib from '../../media/library.js';
+export function openMulti() {
+  if (!app.project.clips.length) return toast('أضف مقاطع أولًا');
+  const picked = app.multi = new Set(app.selected?.type === 'clip' ? [app.selected.id] : []);
+  const done = () => { app.multi = null; document.dispatchEvent(new CustomEvent('multi')); };
+  openSheet('multi', 'اختيار متعدد', (body) => {
+    const clips = app.project.clips.filter((c) => true);
+    for (const id of [...picked]) if (!clips.some((c) => c.id === id)) picked.delete(id);
+    document.dispatchEvent(new CustomEvent('multi'));
+    body.append(h('p.hint', {}, `المختار: ${picked.size} من ${clips.length}. المس المقاطع هنا أو في الشريط لاختيارها.`));
+    const grid = h('div.chips', { style: { flexWrap: 'wrap' } });
+    clips.forEach((c, i) => {
+      const rec = lib.cachedRecord(c.mediaId);
+      grid.append(h('button.chip' + (picked.has(c.id) ? '.on' : ''), { 'data-mclip': i, onclick: () => { picked.has(c.id) ? picked.delete(c.id) : picked.add(c.id); refreshSheet(); } },
+        h('img', { src: rec?.thumb || '', alt: '' }), String(i + 1)));
+    });
+    body.append(grid);
+    const sel = () => app.project.clips.filter((c) => picked.has(c.id));
+    const need = (fn) => () => (picked.size ? fn() : toast('اختر مقطعًا واحدًا على الأقل'));
+    body.append(h('div.row', {},
+      btn('الكل', () => { clips.forEach((c) => picked.add(c.id)); refreshSheet(); }),
+      btn('لا شيء', () => { picked.clear(); refreshSheet(); }),
+      btn('كتم', need(() => edit('كتم المحدد', (p) => p.clips.forEach((c) => { if (picked.has(c.id) && c.type === 'video') c.muted = true; }))), { icon: 'mute' }),
+      btn('إعادة الصوت', need(() => edit('صوت المحدد', (p) => p.clips.forEach((c) => { if (picked.has(c.id)) c.muted = false; }))), { icon: 'volume' }),
+      btn('نسخ', need(() => { edit('نسخ المحدد', (p) => sel().forEach((c) => E.duplicateClip(p, c.id))); }), { icon: 'copy' }),
+      btn('انتقال تلاشٍ', need(() => edit('انتقال للمحدد', (p) => p.clips.forEach((c, i) => { if (picked.has(c.id) && i < p.clips.length - 1) c.transition = { type: 'fade', dur: 0.6 }; }))), { icon: 'transition' }),
+      btn('حذف', need(() => { edit('حذف المحدد', (p) => [...picked].forEach((id) => E.removeClip(p, id))); picked.clear(); select(null); }), { icon: 'delete', cls: 'danger' })));
+    return done;
+  });
+}
+
+// خفض الموسيقى تلقائيًا عند الكلام
+export function openDuck() {
+  openSheet('duck', 'خفض تلقائي عند الكلام', (body) => {
+    const d = app.project.duck || { enabled: false, level: 0.3 };
+    body.append(h('p.hint', {}, 'تنخفض الموسيقى وحدها حين يتكلم أحد في المقطع أو في التسجيل، ثم تعود.'),
+      h('div.row', {}, h('label', {}, 'الخفض'), seg([['on', 'يعمل'], ['off', 'متوقف']], d.enabled ? 'on' : 'off', (v) => edit('خفض تلقائي', (p) => { p.duck = { ...(p.duck || { level: 0.3 }), enabled: v === 'on' }; }))),
+      slider('مستوى الموسيقى أثناء الكلام', { min: 0.05, max: 0.8, step: 0.05, value: d.level ?? 0.3, fmt: (v) => Math.round(v * 100) + '%', oninput: (v) => { (app.project.duck ||= { enabled: true }).level = v; live(); }, onchange: () => commit('مستوى الخفض') }));
+  });
+}

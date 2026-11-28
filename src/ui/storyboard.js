@@ -7,7 +7,8 @@ import * as lib from '../media/library.js';
 import { h, $ } from './dom.js';
 import { icon } from './icons.js';
 
-let hooks = { between: null, onAdd: null, onOpen: null };
+let hooks = { between: null, onAdd: null, onOpen: null, onDelete: null };
+document.addEventListener('multi', () => renderStoryboard());
 export function setStoryboardHooks(x) { hooks = { ...hooks, ...x }; }
 
 export function renderStoryboard() {
@@ -26,7 +27,8 @@ export function renderStoryboard() {
     if (c.reverse) badges.push('↺');
     if (c.muted) badges.push('🔇');
     const missing = !lib.rt(c.mediaId)?.file;
-    const card = h('div.card' + (sel ? '.sel' : '') + (missing ? '.missing' : ''), {
+    const multi = app.multi;
+    const card = h('div.card' + (sel && !multi ? '.sel' : '') + (multi?.has(c.id) ? '.multi-on' : '') + (missing ? '.missing' : ''), {
       role: 'listitem',
       'data-id': c.id,
       'data-index': i,
@@ -36,7 +38,13 @@ export function renderStoryboard() {
     h('span.num', {}, String(i + 1)),
     h('span.dur', {}, fmtTime(it.dur, true)),
     badges.length ? h('span.badges', {}, ...badges.map((b) => h('span', {}, b))) : null,
-    missing ? h('span.warn', {}, 'الملف غير متاح') : null);
+    missing ? h('span.warn', {}, 'الملف غير متاح') : null,
+    multi ? h('span.mchk') : null);
+    if (!multi) {
+      const x = h('button.cx', { type: 'button', 'aria-label': `حذف المقطع ${i + 1}`, html: icon('close', 12), onclick: (e) => { e.stopPropagation(); hooks.onDelete?.(c.id); } });
+      for (const ev of ['touchstart', 'touchend', 'mousedown', 'pointerdown']) x.addEventListener(ev, (e) => e.stopPropagation());
+      card.append(x);
+    }
     attachDrag(card, i);
     box.append(card);
     if (i < lay.items.length - 1 && hooks.between) {
@@ -45,7 +53,7 @@ export function renderStoryboard() {
     }
   });
   const add = h('button.card.add', { 'aria-label': 'إضافة مقاطع', onclick: () => hooks.onAdd?.() });
-  add.innerHTML = icon('add', 40);
+  add.innerHTML = icon('plus', 26);
   box.append(add);
   box.scrollLeft = scroll;
 }
@@ -58,6 +66,11 @@ export function scrollToSelected() {
 function cardTap(i) {
   const it = layout(app.project).items[i];
   if (!it) return;
+  if (app.multi) {
+    app.multi.has(it.clip.id) ? app.multi.delete(it.clip.id) : app.multi.add(it.clip.id);
+    emit('project');
+    return;
+  }
   const already = app.selected?.type === 'clip' && app.selected.id === it.clip.id;
   select('clip', it.clip.id);
   app.preview.seek(it.start + 0.01);

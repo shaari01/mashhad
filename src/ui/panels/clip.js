@@ -9,11 +9,11 @@ import { filmstrip } from '../filmstrip.js';
 
 const itemOf = (id) => layout(app.project).items.find((x) => x.clip.id === id);
 
-export function openTrim() {
+export function openTrim(initial = 'trim') {
   const c = targetClip();
   if (!c) return toast('أضف مقطعًا أولًا');
-  let mode = 'trim';
-  openSheet('trim', 'قص', (body) => {
+  let mode = initial === 'cut' ? 'cut' : 'trim';
+  openSheet(mode === 'cut' ? 'cutmid' : 'trim', mode === 'cut' ? 'حذف جزء' : 'تشذيب', (body) => {
     const clip = app.project.clips.find((x) => x.id === c.id);
     if (!clip) return closeSheet();
     if (clip.type === 'image' || clip.type === 'freeze') {
@@ -177,6 +177,13 @@ export function openVolume() {
   });
 }
 
+export function doDetach() {
+  const c = targetClip();
+  if (!c) return toast('أضف مقطعًا أولًا');
+  if (c.type !== 'video') return toast('الصور بلا صوت');
+  if (c.muted) return toast('صوت هذا المقطع مكتوم أو مفصول');
+  detachAudio(c);
+}
 function detachAudio(clip) {
   const it = itemOf(clip.id);
   if (!it) return;

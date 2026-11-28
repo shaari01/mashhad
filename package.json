@@ -1,7 +1,7 @@
 {
   "name": "mashhad",
   "version": "0.1.0",
-  "description": "مَقطع: برنامج مونتاج فيديو شخصي (PWA عربي)",
+  "description": "مشهد: برنامج مونتاج فيديو شخصي (PWA عربي)",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

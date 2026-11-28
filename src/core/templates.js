@@ -35,6 +35,16 @@ export const BUILTIN_TEMPLATES = [
     endText: { text: 'ألف مبروك', font: 'Aref Ruqaa', color: '#ffd45e', size: 0.11, y: 0.5, animIn: 'pop' },
     stickers: [{ content: '✨', at: 'start' }, { content: '🎉', at: 'end' }],
   },
+  {
+    id: 'romantic', name: 'رومانسي', emoji: '💞', builtin: true,
+    aspect: '9:16', imageDuration: 3, videoMax: 5, speed: 1,
+    transitions: ['fade', 'zoomOut', 'circle'], transDur: 0.9,
+    filter: 'warm', effects: [], zoom: true, frame: 'vignette',
+    music: { builtin: 'calm' }, musicVolume: 0.7,
+    title: { text: 'أنت وأنا', font: 'Aref Ruqaa', color: '#ffd1dc', size: 0.13, y: 0.45, animIn: 'fade', dur: 3 },
+    endText: { text: 'للأبد', font: 'Aref Ruqaa', color: '#ffd1dc', size: 0.1, y: 0.5, animIn: 'words' },
+    stickers: [{ content: '💞', at: 'end' }],
+  },
 ];
 
 // بناء المشروع من قالب. recs: سجلات الوسائط بالترتيب. opts: {musicRec, beats, sfxRecs: Map(id->rec)}

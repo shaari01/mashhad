@@ -11,7 +11,7 @@ test('المرحلة 1 كاملة في متصفح جوال', { timeout: 240000 }
     assert.equal(await page.getAttribute('html', 'dir'), 'rtl');
     const toolSize = await page.$eval('.tool', (e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; });
     assert.ok(toolSize[0] >= 44 && toolSize[0] <= 80 && toolSize[1] >= 44 && toolSize[1] <= 56, 'أيقونات صغيرة بأسلوب فيفافيديو مع مساحة لمس كافية: ' + toolSize);
-    assert.equal(await page.locator('#tabs .tab').count(), 4, 'أربع مجموعات');
+    assert.equal(await page.locator('#tabs .tab').count(), 6, 'ست تبويبات مثل VivaVideo');
 
     // إضافة فيديو وصورة وفيديو
     await chooseFiles(page, () => page.click('#btn-empty-add'), ['clipA.webm', 'photo.jpg', 'clipB.mp4']);

@@ -26,7 +26,7 @@ export async function startServer(port = 4173) {
   return { url: `http://localhost:${port}/`, stop: () => proc.kill() };
 }
 
-export async function openApp(url, { mobile = true, noHandles = true, context = null } = {}) {
+export async function openApp(url, { mobile = true, noHandles = true, context = null, home = false } = {}) {
   const browser = context ? null : await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
   const ctx = context || await browser.newContext(mobile ? { viewport: { width: 412, height: 860 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: 'ar' } : { viewport: { width: 1366, height: 768 }, locale: 'ar' });
   if (noHandles) await ctx.addInitScript(() => { delete window.showOpenFilePicker; window.showOpenFilePicker = undefined; });
@@ -36,6 +36,7 @@ export async function openApp(url, { mobile = true, noHandles = true, context = 
   page.on('console', (m) => { if (m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
   await page.goto(url);
   await page.waitForSelector('body[data-ready="1"]', { timeout: 20000 });
+  if (!home) await page.evaluate(() => window.__openEditor());
   return { browser, ctx, page, errors };
 }
 

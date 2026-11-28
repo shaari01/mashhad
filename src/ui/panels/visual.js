@@ -19,11 +19,11 @@ function filteredThumb(src, css, size = 64) {
   return c;
 }
 
-export function openFilterPanel() {
+export function openFilterPanel(initial = 'filter') {
   const c0 = targetClip();
   if (!c0) return toast('أضف مقطعًا أولًا');
-  let tab = 'filter';
-  openSheet('filter', 'فلتر وألوان', (body) => {
+  let tab = initial;
+  openSheet(initial === 'filter' ? 'filter' : 'adjust', initial === 'filter' ? 'فلاتر' : 'ضبط الصورة', (body) => {
     const clip = app.project.clips.find((x) => x.id === c0.id) || targetClip();
     if (!clip) return;
     const thumb = lib.cachedRecord(clip.mediaId)?.thumb;

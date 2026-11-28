@@ -8,11 +8,10 @@ test('ملاحظات علي: الواجهة والأدوات الجديدة', { 
   const { browser, page, errors } = await openApp(srv.url);
   try {
     // المجموعات الأربع وأدواتها
-    for (const [tab, toolId] of [['video', 'reverse'], ['image', 'pip'], ['audio', 'narrator'], ['text', 'lyrics']]) {
+    for (const [tab, toolId] of [['clip', 'reverse'], ['stickers', 'pip'], ['music', 'voice'], ['text', 'lyrics'], ['effects', 'filter'], ['themes', 'themes']]) {
       await page.click(`[data-tab="${tab}"]`);
       assert.ok(await page.locator(`[data-tool="${toolId}"]`).isVisible(), `${toolId} في ${tab}`);
     }
-    assert.equal(await page.locator('[data-tool="template"]').count(), 0, 'لا قوالب');
     await chooseFiles(page, () => page.click('#btn-empty-add'), ['clipA.webm', 'photo.jpg']);
     await waitFor(page, () => window.__app.project.clips.length === 2);
     await page.locator('#storyboard .card').first().click();
@@ -23,6 +22,7 @@ test('ملاحظات علي: الواجهة والأدوات الجديدة', { 
     await page.locator('.sheet .chip', { hasText: 'تصوير ليلي' }).click();
     assert.equal((await proj(page)).clips[0].filter, 'nightshot', 'يظهر الأثر فورًا');
     await page.click('#sheet-cancel');
+    await page.locator('#modal .btn.pri').click();
     assert.equal((await proj(page)).clips[0].filter || 'none', 'none', '✕ ألغى الفلتر');
     await tool(page, 'filter');
     await page.locator('.sheet .chip', { hasText: 'تصوير نهاري' }).click();
@@ -61,7 +61,7 @@ test('ملاحظات علي: الواجهة والأدوات الجديدة', { 
     await chooseFiles(page, () => page.getByRole('button', { name: 'أضف موسيقى من ملفاتك' }).click(), ['music.mp3']);
     await waitFor(page, () => window.__app.project.audio.length === 1);
     await page.click('#sheet-close');
-    await tool(page, 'narrator');
+    await tool(page, 'voice');
     await chooseFiles(page, () => page.getByRole('button', { name: 'أضف صوت الراوي من ملفاتك' }).click(), ['beats.mp3']);
     await waitFor(page, () => window.__app.project.audio.some((a) => a.kind === 'voice'));
     await setSlider(page, 'السرعة', 1.5);
@@ -95,9 +95,7 @@ test('ملاحظات علي: الواجهة والأدوات الجديدة', { 
     await page.click('#sheet-close');
 
     // المكتبة: إخفاء فلتر، وإضافة خط ثم حذفه
-    await page.click('#btn-menu');
-    await page.getByRole('button', { name: 'المكتبة' }).click();
-    await page.locator('.modal .seg button', { hasText: 'التأثيرات' }).click();
+    await tool(page, 'fxlib');
     await page.locator('.modal .chip', { hasText: 'تصوير ليلي' }).click();
     await page.locator('.modal .seg button', { hasText: 'الخطوط' }).click();
     await chooseFiles(page, () => page.getByRole('button', { name: 'أضف خطًا' }).click(), ['myfont.woff2']);
@@ -112,9 +110,7 @@ test('ملاحظات علي: الواجهة والأدوات الجديدة', { 
     await page.locator('.sheet .seg button', { hasText: 'الخط واللون' }).click();
     assert.ok(await page.locator('.sheet .chip', { hasText: 'myfont' }).count() === 1, 'الخط المضاف يظهر');
     await page.click('#sheet-close');
-    await page.click('#btn-menu');
-    await page.getByRole('button', { name: 'المكتبة' }).click();
-    await page.locator('.modal .seg button', { hasText: 'الخطوط' }).click();
+    await tool(page, 'fonts');
     await page.locator('.modal .list-item', { hasText: 'myfont' }).getByRole('button').last().click();
     await page.getByRole('button', { name: 'احذف' }).click();
     await waitFor(page, () => !document.querySelector('.modal')?.textContent.includes('myfont') || document.querySelector('.modal').classList.contains('hidden'));

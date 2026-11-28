@@ -125,7 +125,27 @@ export function drawClip(ctx, W, H, project, item, localT, frame, assets) {
 
 // رسم الإطار الكامل
 // frames: Map(clipId -> {img,w,h}) ، overlayFrames: Map(overlayId -> {img,w,h})
-export function drawFrame(ctx, W, H, project, lay, t, frames, assets, overlayFrames) {
+// صفحة العزل (المعاينة فقط): الطبقة المختارة وحدها، وبقية التصميم خلفها بشفافية قابلة للتعديل
+export const iso = { on: false, type: null, id: null, alpha: 0.3 };
+function withOnly(project, type, id, keep) {
+  // نسخة سطحية تُبقي العنصر المعزول وحده (keep=true) أو تستبعده (keep=false)
+  const f = (arr, t) => (arr || []).filter((x) => (type === t && x.id === id) === keep);
+  return { ...project, overlays: f(project.overlays, 'overlay'), texts: f(project.texts, 'text'), lyrics: keep ? null : project.lyrics };
+}
+
+export function drawFrame(ctx, W, H, project, lay, t, frames, assets, overlayFrames, isoOn = false) {
+  const I = isoOn && iso.on ? iso : null;
+  if (I && (I.type === 'text' || I.type === 'overlay')) {
+    drawFrame(ctx, W, H, withOnly(project, I.type, I.id, false), lay, t, frames, assets, overlayFrames);
+    ctx.save();
+    ctx.fillStyle = `rgba(18,18,18,${1 - I.alpha})`;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+    const only = withOnly(project, I.type, I.id, true);
+    drawOverlays(ctx, W, H, only, t, overlayFrames, assets);
+    drawTexts(ctx, W, H, only, t);
+    return;
+  }
   const act = activeAt(lay, t);
   ctx.save();
   ctx.fillStyle = '#000';
@@ -142,8 +162,19 @@ export function drawFrame(ctx, W, H, project, lay, t, frames, assets, overlayFra
     drawClip(cb, W, H, project, b, t - b.start, frames.get(b.clip.id), assets);
     drawTransition(ctx, la, lb, p, a.clip.transition?.type || 'fade', W, H);
   }
-  drawOverlays(ctx, W, H, project, t, overlayFrames, assets);
-  drawTexts(ctx, W, H, project, t);
+  if (I) {
+    // عزل المقطع: النصوص والملصقات فوقه بشفافية
+    const L = tmp('iso', W, H), lc = L.getContext('2d');
+    lc.clearRect(0, 0, W, H);
+    drawOverlays(lc, W, H, project, t, overlayFrames, assets);
+    drawTexts(lc, W, H, project, t);
+    ctx.globalAlpha = I.alpha;
+    ctx.drawImage(L, 0, 0);
+    ctx.globalAlpha = 1;
+  } else {
+    drawOverlays(ctx, W, H, project, t, overlayFrames, assets);
+    drawTexts(ctx, W, H, project, t);
+  }
   drawGlobalEffects(ctx, W, H, project, t, lay);
   ctx.restore();
 }

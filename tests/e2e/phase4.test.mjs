@@ -76,7 +76,8 @@ test('المرحلة 4: ملصقات وطبقات ومؤثرات وتجميد', 
 
     // التسجيل الصوتي (ميكروفون وهمي)
     await page.evaluate(() => window.__app.preview.seek(0.2));
-    await tool(page, 'mic');
+    await tool(page, 'voice');
+    await page.getByRole('button', { name: 'سجّل بصوتك' }).click();
     await page.getByRole('button', { name: 'ابدأ التسجيل' }).click();
     await page.waitForTimeout(1200);
     await page.getByRole('button', { name: 'أوقف التسجيل' }).click();

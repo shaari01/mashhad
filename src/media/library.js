@@ -30,6 +30,7 @@ const ACCEPT = {
   visual: { 'video/*': ['.mp4', '.mov', '.webm', '.m4v', '.3gp', '.mkv'], 'image/*': ['.jpg', '.jpeg', '.png', '.gif', '.webp'] },
   audio: { 'audio/*': ['.mp3', '.m4a', '.aac', '.wav', '.ogg', '.opus', '.flac'] },
   image: { 'image/*': ['.png', '.gif', '.webp', '.jpg', '.jpeg'] },
+  open: { 'video/*': ['.mp4', '.mov', '.webm', '.m4v', '.3gp', '.mkv'], 'image/*': ['.jpg', '.jpeg', '.png', '.gif', '.webp'], 'application/json': ['.mashhad', '.json'] },
 };
 
 // اختيار ملفات: يعيد [{file, handle?}]
@@ -46,7 +47,7 @@ export async function pickFiles(kind = 'visual', { multiple = true, preferCopy =
     const inp = document.createElement('input');
     inp.type = 'file';
     inp.multiple = multiple;
-    inp.accept = kind === 'audio' ? 'audio/*' : kind === 'image' ? 'image/*' : 'video/*,image/*';
+    inp.accept = kind === 'audio' ? 'audio/*' : kind === 'image' ? 'image/*' : kind === 'open' ? 'video/*,image/*,.mashhad,.json,application/json' : 'video/*,image/*';
     inp.style.display = 'none';
     document.body.appendChild(inp);
     inp.onchange = () => { resolve([...inp.files].map((file) => ({ file }))); inp.remove(); };

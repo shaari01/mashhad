@@ -71,6 +71,7 @@ export function redo() {
 
 // زر ✕ في اللوحات: الرجوع إلى حال المشروع عند فتح اللوحة
 export function markPoint() { return app.history.mark(); }
+export function changedSince(m) { if (!m) return false; return JSON.stringify(app.project) !== m.s; }
 export function rollbackTo(m) {
   if (!m || (app.history.last === m.s && JSON.stringify(app.project) === m.s)) return false;
   const st = app.history.rollback(m);

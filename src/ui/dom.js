@@ -57,7 +57,7 @@ export function closeModal() {
 
 // اللوحة السفلية للأدوات: ترى أثر كل ضبط على المعاينة فورًا، ثم ✓ للاعتماد أو ✕ للإلغاء والرجوع.
 let sheetState = null;
-let sheetHooks = { mark: () => null, rollback: () => false };
+let sheetHooks = { mark: () => null, rollback: () => false, changed: () => true };
 export function setSheetHooks(x) { sheetHooks = { ...sheetHooks, ...x }; }
 export function openSheet(id, title, render) {
   // فتح لوحة أخرى يعتمد ما في اللوحة السابقة
@@ -93,12 +93,20 @@ export function closeSheet() {
   document.body.classList.remove('sheet-open');
   document.dispatchEvent(new CustomEvent('sheet', { detail: null }));
 }
-// ✕ إلغاء كل ما تغيّر منذ فتح اللوحة
-export function cancelSheet() {
-  if (!sheetState) return;
+// ✕ إلغاء كل ما تغيّر منذ فتح اللوحة (مع تأكيد إن كان هناك تغيير)
+let asking = false;
+export async function cancelSheet(ask = true) {
+  if (!sheetState || asking) return false;
   const m = sheetState.mark;
+  if (ask && sheetHooks.changed(m)) {
+    asking = true;
+    const ok = await confirmBox('تجاهل كل التغييرات والعودة؟', 'تجاهل');
+    asking = false;
+    if (!ok || !sheetState || sheetState.mark !== m) return false;
+  }
   closeSheet();
   if (sheetHooks.rollback(m)) toast('أُلغيت التغييرات');
+  return true;
 }
 export const sheetId = () => sheetState?.id || null;
 

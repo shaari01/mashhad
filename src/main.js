@@ -1,7 +1,7 @@
 // نقطة البداية: تجهيز الواجهة والمعاينة والأدوات والحفظ التلقائي.
 import './fonts.js';
 import './styles.css';
-import { app, on, emit, undo, redo, select, edit, restoreLast, loadSettings, saveNow, targetClip, markPoint, rollbackTo } from './app.js';
+import { app, on, emit, undo, redo, select, edit, restoreLast, loadSettings, saveNow, targetClip, markPoint, rollbackTo, changedSince } from './app.js';
 import { layout, fmtTime } from './core/timeline.js';
 import { addClips } from './core/edits.js';
 import { Preview } from './engine/preview.js';
@@ -11,17 +11,21 @@ import { $, h, toast, refreshSheet, closeSheet, cancelSheet, sheetId, modal, set
 import { hydrateIcons } from './ui/icons.js';
 import { renderStoryboard, setStoryboardHooks, scrollToSelected } from './ui/storyboard.js';
 import { renderTracks, setTrackHooks, updateHeads } from './ui/tracks.js';
-import { registerTool, renderToolbar, toolTab } from './ui/tools.js';
-import { openTrim, doSplit, doDelete, doDuplicate, doReplace, openTransform, openVolume } from './ui/panels/clip.js';
+import { renderToolbar, toolTab } from './ui/tools.js';
+import { openTrim, doSplit, doDelete } from './ui/panels/clip.js';
 import { openAudioPanel } from './ui/panels/music.js';
 import { openExport } from './ui/panels/export.js';
-import { openMenu } from './ui/panels/projects.js';
+import { openSettings } from './ui/panels/projects.js';
+import { installShell, setShellHooks, showHome, openEditor, applyUI } from './ui/shell.js';
+import { openGuide } from './ui/panels/guide.js';
+import { openTextPanel, addText } from './ui/panels/text.js';
+import { openStickerPanel, openPipPanel } from './ui/panels/stickers.js';
 import { installFeatures } from './features.js';
 import { loadUserFonts } from './media/userfonts.js';
 
 // ———— إضافة الوسائط ————
-export async function addMedia(atIndex = null, kind = 'visual') {
-  const files = await lib.pickFiles(kind, { preferCopy: app.settings.copyAlways });
+export async function addMedia(atIndex = null, kind = 'visual', picked = null) {
+  const files = picked || await lib.pickFiles(kind, { preferCopy: app.settings.copyAlways });
   if (!files.length) return;
   const recs = [];
   let i = 0;
@@ -86,7 +90,6 @@ $('#btn-play').onclick = () => app.preview.toggle();
 $('#btn-undo').onclick = () => { const l = undo(); if (l != null) toast('تراجع: ' + (l || '')); };
 $('#btn-redo').onclick = () => { const l = redo(); if (l != null) toast('إعادة: ' + (l || '')); };
 $('#btn-export').onclick = () => openExport();
-$('#btn-menu').onclick = () => openMenu();
 $('#btn-empty-add').onclick = () => addMedia();
 $('#btn-fullscreen').onclick = () => {
   document.body.classList.toggle('fs');
@@ -95,28 +98,14 @@ $('#btn-fullscreen').onclick = () => {
 };
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) document.body.classList.remove('fs'); });
 $('#sheet-close').onclick = () => closeSheet();
-$('#sheet-cancel').onclick = () => cancelSheet();
-setSheetHooks({ mark: markPoint, rollback: rollbackTo });
+$('#sheet-cancel').onclick = () => cancelSheet(true);
+setSheetHooks({ mark: markPoint, rollback: rollbackTo, changed: changedSince });
 $('#modal-close').onclick = () => { $('#modal').classList.add('hidden'); };
 $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') $('#modal-close').click(); });
 const nameInput = $('#project-name');
 nameInput.addEventListener('change', () => edit('الاسم', (p) => { p.name = nameInput.value.trim() || 'بلا اسم'; }));
 
-// ———— الأدوات ————
-const T = (id, icon, label, run, order, group = 'video', hidden) => registerTool({ id, icon, label, run, order, group, hidden });
-// مجموعة الفيديو
-T('add', 'add', 'إضافة', () => addMedia(), 0, 'video');
-T('trim', 'trim', 'قص', openTrim, 10);
-T('split', 'split', 'تقسيم', doSplit, 11);
-T('transform', 'rotate', 'تدوير وقلب', openTransform, 16);
-T('volume', 'volume', 'صوت المقطع', openVolume, 19);
-T('copy', 'copy', 'نسخ', doDuplicate, 80);
-T('replace', 'replace', 'استبدال', doReplace, 81);
-T('delete', 'delete', 'حذف', doDelete, 82);
-// مجموعة الصوت
-T('music', 'music', 'موسيقى', () => openAudioPanel(null, 'music'), 40, 'audio');
-
-setStoryboardHooks({ onAdd: () => addMedia(), onOpen: () => openTrim() });
+setStoryboardHooks({ onAdd: () => addMedia(), onOpen: () => openTrim(), onDelete: (id) => { select('clip', id); doDelete(); } });
 setTrackHooks({ openAudio: (a, kind) => openAudioPanel(a, kind) });
 
 // ———— إعادة الرسم عند التغيير ————
@@ -152,7 +141,8 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'delete') doDelete();
   else if (k === 'arrowleft') app.preview.seek(app.preview.time + (e.shiftKey ? 1 : 1 / 30));
   else if (k === 'arrowright') app.preview.seek(app.preview.time - (e.shiftKey ? 1 : 1 / 30));
-  else if (k === 'escape') cancelSheet();
+  else if (k === 'escape') cancelSheet(true);
+  else if ((e.ctrlKey || e.metaKey) && k === 'd') { e.preventDefault(); import('./ui/panels/clip.js').then((m) => m.doDuplicate()); }
   else if (k === 'enter' && sheetId() && !e.target.matches('textarea, button')) closeSheet();
 });
 
@@ -165,12 +155,27 @@ window.addEventListener('pagehide', () => saveNow().catch(() => {}));
 (async () => {
   hydrateIcons();
   installFeatures({ addMedia });
-  renderToolbar();
   await loadSettings();
+  setShellHooks({
+    addMedia,
+    openSettings,
+    openGuide,
+    openText: (o, add) => { if (add) select(null); openTextPanel(); },
+    openOverlay: (o, add) => { if (add) { select(null); return openStickerPanel(); } (['video', 'image', 'anim'].includes(o?.kind) && o.border ? openPipPanel : openStickerPanel)(); },
+  });
+  installShell();
+  window.__applyUI = applyUI;
+  renderToolbar();
   loadUserFonts().catch(() => {});
   await lib.requestPersistence();
   await restoreLast();
   renderAll();
+  // استعادة بعد إغلاق مفاجئ أو إعادة تحميل أثناء العمل: يعود المحرر مباشرة، وإلا فالشاشة الأم
+  let editing = false;
+  try { editing = sessionStorage.getItem('mashhad.editing') === '1'; } catch {}
+  if (editing || new URLSearchParams(location.search).has('editor')) openEditor({ fullscreen: false }); else await showHome();
+  window.__openEditor = () => openEditor({ fullscreen: false });
+  window.__showHome = showHome;
   window.__app = app; // للاختبارات الآلية
   window.__lib = lib;
   window.__toolTab = toolTab;

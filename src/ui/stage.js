@@ -20,6 +20,7 @@ function hit(nx, ny) {
   return null;
 }
 const inside = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+export const stageDragging = () => !!window.__stageDrag;
 
 export function installStage({ onOpen } = {}) {
   const cv = $('#preview');
@@ -39,9 +40,11 @@ export function installStage({ onOpen } = {}) {
     if (!hh) { if (!app.preview.playing && app.selected && ['text', 'overlay'].includes(app.selected.type)) select(null); return; }
     const obj = hh.p.get(hh.id);
     if (!obj) return;
+    if (obj.locked) { if (!(app.selected?.type === hh.p.type && app.selected.id === hh.id)) select(hh.p.type, hh.id); return; }
     cv.setPointerCapture(e.pointerId);
     if (!(app.selected?.type === hh.p.type && app.selected.id === hh.id)) { select(hh.p.type, hh.id); onOpen?.(hh.p.type, obj); }
     drag = { p: hh.p, obj, sx: nx, sy: ny, ox: obj.x, oy: obj.y, odx: obj.dx || 0, ody: obj.dy || 0, moved: false };
+    window.__stageDrag = true;
     e.preventDefault();
   });
   cv.addEventListener('pointermove', (e) => {
@@ -73,7 +76,7 @@ export function installStage({ onOpen } = {}) {
   });
   const up = (e) => {
     pointers.delete(e.pointerId);
-    if (drag && pointers.size === 0) { if (drag.moved) commit('تحريك'); drag = null; }
+    if (drag && pointers.size === 0) { if (drag.moved) commit('تحريك'); drag = null; window.__stageDrag = false; }
   };
   cv.addEventListener('pointerup', up);
   cv.addEventListener('pointercancel', up);
@@ -81,7 +84,7 @@ export function installStage({ onOpen } = {}) {
     const s = app.selected;
     const p = providers.find((x) => x.type === s?.type);
     const obj = p && findSelected();
-    if (!obj) return;
+    if (!obj || obj.locked || e.ctrlKey) return;
     e.preventDefault();
     obj[p.sizeKey] = Math.max(0.02, Math.min(1.5, obj[p.sizeKey] * (e.deltaY < 0 ? 1.06 : 0.94)));
     live();
@@ -95,7 +98,7 @@ export function installStage({ onOpen } = {}) {
     const b = p?.boxes().get(s.id);
     if (!b) return;
     ctx.save();
-    ctx.strokeStyle = '#4da3ff';
+    ctx.strokeStyle = '#F7A55C';
     ctx.lineWidth = Math.max(2, W / 200);
     ctx.setLineDash([8, 6]);
     ctx.strokeRect(b.x * W, b.y * H, b.w * W, b.h * H);

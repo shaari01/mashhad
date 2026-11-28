@@ -209,7 +209,7 @@ export class Preview {
     if (this.playing) this.prewarm(lay, t);
     if (!ok && !this.playing) return; // ننتظر اكتمال البحث في الفيديو
     const { width: W, height: H } = this.canvas;
-    drawFrame(this.ctx, W, H, p, lay, t, frames, lib.assetMap?.() || null, ovFrames);
+    drawFrame(this.ctx, W, H, p, lay, t, frames, lib.assetMap?.() || null, ovFrames, true);
     if (!lay.items.length) {
       this.ctx.fillStyle = '#15171c';
       this.ctx.fillRect(0, 0, W, H);

@@ -3,7 +3,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
   base: './',
-  build: { target: 'es2022', chunkSizeWarningLimit: 1500 },
+  build: { target: 'es2022', chunkSizeWarningLimit: 1500, rollupOptions: { input: { main: 'index.html', studio: 'studio.html' } } },
   server: { host: true },
   plugins: [
     VitePWA({
@@ -24,6 +24,7 @@ export default defineConfig({
         background_color: '#121212',
         theme_color: '#121212',
         categories: ['photo', 'video', 'productivity'],
+        shortcuts: [{ name: 'استوديو التأثيرات', short_name: 'الاستوديو', url: './studio.html', icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }] }],
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },

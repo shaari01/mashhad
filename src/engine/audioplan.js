@@ -1,5 +1,6 @@
 // خطة الصوت: تحويل المشروع إلى قطع صوتية مجدولة على الخط الزمني (دالة صافية).
 import { layout, srcLength, speedAt, clipDuration } from '../core/timeline.js';
+import { fxSoundKey, fxVol } from './fxsound.js';
 
 export function audioItemDuration(a) {
   return Math.max(0, (a.out ?? 0) - (a.in ?? 0)) / (a.speed || 1);
@@ -60,6 +61,17 @@ export function buildAudioPlan(project, total = null) {
       rateCurve: null,
       duck: a.kind === 'music',
     });
+  }
+  // أصوات التأثيرات: صوت مولَّد بطول التأثير، أو صوت ملف «تأثيراتي» نفسه
+  for (const o of project.overlays || []) {
+    if (o.hidden || o.start >= T) continue;
+    const dur = Math.min(o.end, T) - o.start;
+    if (dur <= 0.05) continue;
+    let mediaId = null, offset = 0;
+    if (o.kind === 'fx') mediaId = fxSoundKey(o);
+    else if (o.kind === 'video' && o.fx && fxVol(o) > 0 && !o.muted) { mediaId = o.mediaId; offset = o.srcIn || 0; }
+    if (!mediaId) continue;
+    segs.push({ key: 'fx:' + o.id, mediaId, kind: 'sfx', when: o.start, offset, srcDur: dur, dur, reverse: false, gain: fxVol(o) * 1.6, fadeIn: 0, fadeOut: Math.min(0.15, dur / 4), rate: 1, rateCurve: null });
   }
   return { segs, duration: T };
 }

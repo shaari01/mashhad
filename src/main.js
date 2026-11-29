@@ -7,7 +7,7 @@ import { addClips } from './core/edits.js';
 import { Preview } from './engine/preview.js';
 import { outputSize } from './engine/render.js';
 import * as lib from './media/library.js';
-import { $, h, toast, refreshSheet, closeSheet, cancelSheet, sheetId, modal, setSheetHooks } from './ui/dom.js';
+import { $, h, toast, refreshSheet, closeSheet, okSheet, cancelSheet, sheetId, modal, setSheetHooks } from './ui/dom.js';
 import { hydrateIcons } from './ui/icons.js';
 import { renderStoryboard, setStoryboardHooks, scrollToSelected } from './ui/storyboard.js';
 import { renderTracks, setTrackHooks, updateHeads } from './ui/tracks.js';
@@ -102,7 +102,7 @@ $('#btn-fullscreen').onclick = () => {
   else if (document.fullscreenElement) document.exitFullscreen?.();
 };
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) document.body.classList.remove('fs'); });
-$('#sheet-close').onclick = () => closeSheet();
+$('#sheet-close').onclick = () => okSheet();
 $('#sheet-cancel').onclick = () => cancelSheet(true);
 setSheetHooks({ mark: markPoint, rollback: rollbackTo, changed: changedSince });
 $('#modal-close').onclick = () => { $('#modal').classList.add('hidden'); };
@@ -162,7 +162,7 @@ document.addEventListener('keydown', (e) => {
   if (document.body.classList.contains('at-home')) return;
   const k = e.key.toLowerCase();
   if (k === 'escape') return cancelSheet(true);
-  if (k === 'enter' && sheetId() && !e.target.matches('textarea, button')) return closeSheet();
+  if (k === 'enter' && sheetId() && !e.target.matches('textarea, button')) return okSheet();
   if (!$('#modal').classList.contains('hidden')) return;
   handleKey(e);
 });
@@ -177,6 +177,8 @@ window.addEventListener('pagehide', () => saveNow().catch(() => {}));
   hydrateIcons();
   installFeatures({ addMedia });
   await loadSettings();
+  // استوديو التأثيرات (صفحة أخرى) يرسل إشعارًا حين يحفظ تأثيرًا، فيظهر فورًا في «تأثيراتي»
+  try { new BroadcastChannel('mashhad').onmessage = async (e) => { if (e.data === 'userfx') { await loadSettings(); if (sheetId() === 'effects') refreshSheet(); toast('وصل تأثير جديد من الاستوديو إلى «تأثيراتي»'); } }; } catch (e) {}
   setShellHooks({
     addMedia,
     openSettings,
@@ -218,6 +220,14 @@ window.addEventListener('pagehide', () => saveNow().catch(() => {}));
   window.__openEditor = () => openEditor({ fullscreen: false });
   window.__showHome = showHome;
   window.__app = app; // للاختبارات الآلية
+  window.__fxSoundCheck = async () => {
+    const [{ buildAudioPlan }, fs] = await Promise.all([import('./engine/audioplan.js'), import('./engine/fxsound.js')]);
+    const seg = buildAudioPlan(app.project).segs.find((s) => s.mediaId?.startsWith('fxs:'));
+    if (!seg) return { inPlan: false };
+    const b = await fs.renderFxSound(seg.mediaId);
+    let peak = 0; const d = b.getChannelData(0); for (let i = 0; i < d.length; i += 7) peak = Math.max(peak, Math.abs(d[i]));
+    return { inPlan: true, peak, dur: b.duration };
+  };
   window.__lib = lib;
   window.__toolTab = toolTab;
   window.__guide = async () => { const g = await import('./ui/panels/guide.js'); const ic = await import('./ui/icons.js'); return { data: g.guideData(), basics: g.GUIDE_BASICS, uis: g.GUIDE_UIS, keys: g.GENERAL_KEYS(), intro: g.GUIDE_INTRO, icons: Object.fromEntries(g.guideData().flatMap((t) => [t, ...t.tools]).map((x) => [x.icon, ic.icon(x.icon, 48)])) }; };

@@ -79,10 +79,17 @@ export function refreshSheet() {
   const st = body.scrollTop;
   sheetState.cleanup?.();
   body.innerHTML = '';
+  sheetState.ok = null;
   const r = sheetState.render(body);
   sheetState.cleanup = typeof r === 'function' ? r : null;
   hydrateIcons(body);
   body.scrollTop = st;
+}
+// ✓ في لوحة متعددة الخطوات (مثل التأثيرات: المكتبة ثم التوقيت) ينتقل للخطوة التالية بدل الإغلاق
+export function setSheetOk(fn) { if (sheetState) sheetState.ok = fn; }
+export function okSheet() {
+  if (sheetState?.ok && sheetState.ok() === true) return;
+  closeSheet();
 }
 // ✓ اعتماد وإغلاق
 export function closeSheet() {

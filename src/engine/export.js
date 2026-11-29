@@ -1,5 +1,6 @@
 // التصدير إلى MP4 داخل المتصفح: فك ترميز المقاطع بـ WebCodecs (عبر mediabunny)،
 // ثم الرسم إطارًا إطارًا بنفس مركِّب المعاينة، ثم الترميز والتغليف في MP4.
+import { ensureFxSounds, addFxBuffers } from './fxsound.js';
 import { layout, activeAt, sourceTime } from '../core/timeline.js';
 import { drawFrame, outputSize } from './render.js';
 import { renderMix, encodeWav, SAMPLE_RATE } from './audio.js';
@@ -82,7 +83,8 @@ export async function supportInfo(w = 1280, h = 720) {
 export async function prepareAudio(project) {
   const ids = lib.mediaIdsOf(project);
   for (const id of ids) { await lib.ensure(id); await lib.loadAudio(id); }
-  return lib.audioBuffers(ids);
+  await ensureFxSounds(project);
+  return addFxBuffers(lib.audioBuffers(ids), project);
 }
 
 // تصدير الفيديو. opts: {short, fps, aspect?, onProgress, signal, range?}

@@ -5,6 +5,7 @@ import { layout, fmtTime } from '../../core/timeline.js';
 import { newText, ANIMS_PRO, ENTER, EXIT, LOOP } from '../../engine/text.js';
 import { FONTS, ensureFont } from '../../fonts.js';
 import { h, btn, slider, seg, openSheet, refreshSheet, toast } from '../dom.js';
+import { timingBar } from '../timing.js';
 
 const COLORS = ['#ffffff', '#000000', '#ffd400', '#ff3b30', '#ff6a3d', '#34c759', '#0a84ff', '#bf5af2', '#ff2d92', '#8e8e93'];
 
@@ -20,6 +21,7 @@ export function addText(opts = {}) {
 export function openTextPanel() {
   let tab = 'text';
   openSheet('text', 'نص', (body) => {
+    let cleanup = null;
     const sel = app.selected?.type === 'text' ? findSelected() : null;
     const visible = app.project.texts.slice().sort((a, b) => a.start - b.start);
     body.append(h('div.row', {}, btn('نص جديد', () => { addText(); refreshSheet(); setTimeout(() => document.querySelector('#sheet textarea')?.focus(), 50); }, { icon: 'plus', cls: 'pri' })));
@@ -67,6 +69,20 @@ export function openTextPanel() {
     } else {
       // توقيت دقيق (للأغاني): أدخل الثانية بالضبط، أو حرّك بخطوات صغيرة، أو خذ موضع المؤشر
       const T = Math.max(0.5, layout(app.project).duration);
+      // مثل فيفافيديو: «إضافة» عند المؤشر ثم «إنهاء»، والمقبضان ‹ › للضبط
+      const tb = timingBar({
+        color: '#4CD964',
+        items: () => app.project.texts,
+        selId: () => (app.selected?.type === 'text' ? app.selected.id : null),
+        select: (it) => select('text', it.id),
+        label: (x) => (x.text.split('\n')[0].slice(0, 12) || '…'),
+        canAdd: () => !!findSelected(),
+        natural: (it) => Math.max(1, it.end - it.start),
+        add: () => { const src = findSelected(); const c = { ...JSON.parse(JSON.stringify(src)), id: 'txt_' + Math.random().toString(36).slice(2, 10) }; app.project.texts.push(c); select('text', c.id); return c; },
+        remove: (it) => { edit('حذف النص', (p) => { p.texts = p.texts.filter((x) => x.id !== it.id); }); select(null); refreshSheet(); },
+      });
+      body.append(tb.el, h('p.hint', {}, 'توقيت دقيق بالثانية:'));
+      cleanup = tb.cleanup;
       body.append(timeRow('يظهر عند', () => tx.start, (v) => { tx.start = Math.max(0, Math.min(v, tx.end - 0.1)); }, () => tx.start + 0.01));
       body.append(timeRow('يختفي عند', () => tx.end, (v) => { tx.end = Math.max(tx.start + 0.1, Math.min(v, T + 30)); }, () => Math.max(tx.start, tx.end - 0.05)));
       body.append(h('p.hint', {}, `المدة ${(tx.end - tx.start).toFixed(2)} ث. شغّل الأغنية وأوقفها عند بداية المقطع ثم اضغط «من المؤشر».`));
@@ -80,6 +96,7 @@ export function openTextPanel() {
     body.append(h('div.row', {},
       btn('نسخ', () => { const c = { ...JSON.parse(JSON.stringify(tx)), id: 'txt_' + Math.random().toString(36).slice(2, 10), y: Math.min(0.95, tx.y + 0.1) }; edit('نسخ النص', (p) => p.texts.push(c)); select('text', c.id); }, { icon: 'copy' }),
       btn('حذف النص', () => { edit('حذف النص', (p) => { p.texts = p.texts.filter((x) => x.id !== tx.id); }); select(null); toast('حُذف النص'); }, { icon: 'delete', cls: 'danger' })));
+    return cleanup;
   });
 }
 

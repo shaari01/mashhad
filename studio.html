@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#121212" />
+    <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+    <title>استوديو التأثيرات</title>
+  </head>
+  <body class="studio">
+    <header class="st-head">
+      <div class="logo" aria-hidden="true">م</div>
+      <div class="st-title"><h1>استوديو التأثيرات</h1><p>يصنع تأثيرات لمشهد: من فيديو بإزالة خلفيته، أو بالتوليد</p></div>
+      <a class="btn" id="st-back" href="./">العودة إلى مشهد</a>
+    </header>
+    <nav class="st-tabs" id="st-tabs">
+      <button type="button" data-tab="video" class="on">من فيديو</button>
+      <button type="button" data-tab="gen">توليد</button>
+      <button type="button" data-tab="ai">بالذكاء الاصطناعي</button>
+    </nav>
+    <main class="st-main">
+      <section class="st-stage">
+        <canvas id="st-cv" width="360" height="640" aria-label="معاينة التأثير"></canvas>
+        <div class="st-bgs" id="st-bgs" aria-label="الخلفية خلف المعاينة"></div>
+      </section>
+      <section class="st-panel" id="st-panel"></section>
+    </main>
+    <div class="toast" id="toast" role="status"></div>
+    <div class="modal hidden" id="modal" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-head"><span id="modal-title"></span><button class="ib sm" id="modal-close" aria-label="إغلاق" data-icon="close"></button></div>
+        <div class="modal-body" id="modal-body"></div>
+      </div>
+    </div>
+    <script type="module" src="./src/studio/studio.js"></script>
+  </body>
+</html>

@@ -88,6 +88,11 @@ test('واجهة اللابتوب: القائمة، والمكتبة، والخ�
     await page.locator('#timeline .tl-row[data-lane="fx"] .tl-addlane').click();
     assert.ok(await page.locator('.sheet [data-fx="fire"]').isVisible());
     await page.locator('.sheet [data-fx="fire"]').click();
+    await page.click('#sheet-close'); // ✓ ينقل إلى شاشة التوقيت
+    await page.evaluate(() => window.__app.preview.seek(0.2));
+    await page.locator('.sheet .tm-main', { hasText: 'إضافة' }).click();
+    await page.waitForTimeout(500);
+    await page.locator('.sheet .tm-main', { hasText: 'إنهاء' }).click();
     await page.click('#sheet-close');
     assert.equal(await page.locator('#timeline .tl-row[data-lane="fx"] .tl-item').count(), 1);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);

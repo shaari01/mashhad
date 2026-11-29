@@ -1,7 +1,7 @@
 // الملصقات والطبقات فوق الفيديو: إيموجي، وأشكال، وأسهم، وفقاعات كلام، وصورك (PNG/GIF)،
 // وفيديو أو صورة فوق فيديو (PiP). مع حركة دخول، وتتبع حركة، وإزالة الخلفية الخضراء.
 import { clamp } from '../core/timeline.js';
-import { chromaKey } from './chroma.js';
+import { chromaKey, lumaKey } from './chroma.js';
 import { drawCartoon } from './cartoons.js';
 import { drawFx, FXLIB } from './fxlib.js';
 
@@ -140,8 +140,8 @@ function drawShape(ctx, o, w) {
   return h;
 }
 
-export function drawOverlays(ctx, W, H, project, t, frames, assets) {
-  overlayBoxes.clear();
+export function drawOverlays(ctx, W, H, project, t, frames, assets, keepBoxes = false) {
+  if (!keepBoxes) overlayBoxes.clear();
   const S = Math.min(W, H);
   for (const o of project.overlays || []) {
     if (t < o.start || t >= o.end || o.hidden) continue;
@@ -190,9 +190,12 @@ export function drawOverlays(ctx, W, H, project, t, frames, assets) {
     } else if (o.kind === 'fx') {
       // طبقة تأثير: المنطقة نسبة من الإطار كله (1 = الإطار كاملًا)
       const fw = o.size * W, fh = o.size * H;
-      drawFx(ctx, o.content, fw, fh, local, dur, o);
+      // تأثير معدَّل في الاستوديو: سرعة ولون وسطوع
+      if (o.hue || (o.bright && o.bright !== 1)) ctx.filter = `hue-rotate(${o.hue || 0}deg) brightness(${o.bright || 1})`;
+      const sp = o.speed || 1;
+      drawFx(ctx, o.content, fw, fh, local * sp, dur * sp, o);
       ctx.restore();
-      overlayBoxes.set(o.id, { x: (pos.x * W - fw / 2) / W, y: (pos.y * H - fh / 2) / H, w: fw / W, h: fh / H });
+      if (!keepBoxes) overlayBoxes.set(o.id, { x: (pos.x * W - fw / 2) / W, y: (pos.y * H - fh / 2) / H, w: fw / W, h: fh / H });
       continue;
     } else {
       const f = frames?.get(o.id);
@@ -200,6 +203,7 @@ export function drawOverlays(ctx, W, H, project, t, frames, assets) {
         h = (w * f.h) / f.w;
         let img = f.img;
         if (o.chroma) img = chromaKey(f.img, f.w, f.h, o.chroma, Math.max(64, Math.round(w)));
+        else if (o.luma) img = lumaKey(f.img, f.w, f.h, o.luma, Math.max(64, Math.round(w)));
         if (o.border) {
           const r = (o.border.radius ?? 0.06) * w;
           ctx.save();

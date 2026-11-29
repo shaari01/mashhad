@@ -39,8 +39,8 @@ body.at-home #app { display: none; }
 .home-head h1 { margin: 0; font-size: 24px; line-height: 1.2; }
 .home-head p { margin: 0; color: var(--dim); font-size: 13px; }
 .logo { width: 48px; height: 48px; border-radius: 14px; background: var(--bg2); border: 2px solid var(--acc); color: var(--acc); display: grid; place-items: center; font-size: 28px; font-weight: 700; }
-.home-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.hact { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 6px; border-radius: 16px; background: var(--bg2); border: 1px solid var(--line); text-align: center; }
+.home-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.hact { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 4px; text-decoration: none; color: inherit; border-radius: 16px; background: var(--bg2); border: 1px solid var(--line); text-align: center; }
 .hact .ico { width: 26px; height: 26px; color: var(--acc); }
 .hact b { font-size: 14px; }
 .hact small { font-size: 11px; color: var(--dim); }
@@ -447,3 +447,46 @@ body.ui-laptop .timeline { padding-top: 10px; }
 .guide .gdesc { flex: 1; font-size: 13px; color: var(--dim); }
 .guide kbd { font-size: 11px; }
 .guide .gkey { min-width: 110px; text-align: right; }
+
+/* ———— التأثيرات وشاشة التوقيت بأسلوب فيفافيديو (2026-11-29) ———— */
+.fxp { padding-top: 2px; }
+.fx-cats { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 4px; }
+.fxcat { flex: none; padding: 3px 10px; border-radius: 999px; font-size: 12px; background: var(--bg3); border: 1px solid var(--line); color: var(--dim); }
+.fxcat.on { color: var(--acc-ink); background: var(--acc); border-color: var(--acc); font-weight: 700; }
+.fx-strip { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 4px; }
+.fxt { flex: none; position: relative; width: 58px; display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 10.5px; line-height: 1.25; color: var(--fg); background: none; border: 0; padding: 0; }
+.fxt canvas, .fxt .thumb { width: 54px; height: 72px; border-radius: 8px; border: 2px solid transparent; background: #222 center/cover; display: block; }
+.fxt.on canvas, .fxt-in.on .thumb { border-color: var(--acc); }
+.fxt span { max-width: 58px; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.fxt .snd { position: absolute; top: 3px; left: 4px; color: #fff; background: #0008; border-radius: 4px; line-height: 0; padding: 1px; }
+.fxt-in { display: flex; flex-direction: column; align-items: center; gap: 1px; background: none; border: 0; padding: 0; color: inherit; font: inherit; }
+.fxt-x { position: absolute; top: -2px; left: -2px; width: 18px; height: 18px; border-radius: 50%; background: #000c; border: 1px solid var(--line); display: grid; place-items: center; padding: 0; color: #fff; }
+.fx-hint { font-size: 11.5px; margin: 2px 0; }
+.fx-head { gap: 6px; flex-wrap: nowrap; }
+.fx-head .fx-name { flex: 1; text-align: center; font-size: 13px; }
+.tm { --c: #F5C542; }
+.tm-row { display: flex; align-items: center; gap: 6px; }
+.tm-play { flex: none; }
+.tm-box { position: relative; flex: 1; min-width: 0; padding-top: 14px; }
+.tm-strip { overflow-x: auto; scrollbar-width: none; height: 44px; touch-action: pan-x; }
+.tm-strip::-webkit-scrollbar { display: none; }
+.tm-track { position: relative; height: 44px; }
+.tm-film { position: absolute; top: 6px; height: 32px; display: flex; }
+.tm-cell { height: 32px; background: #333 left center/auto 100% repeat-x; border-left: 1px solid #000; opacity: 0.85; }
+.tm-ranges { position: absolute; top: 6px; height: 32px; }
+.tm-range { position: absolute; top: 0; height: 32px; background: color-mix(in srgb, var(--c) 55%, transparent); border-radius: 4px; }
+.tm-range.sel { background: color-mix(in srgb, var(--c) 75%, transparent); outline: 2px solid #fff; }
+.tm-range.rec { background: var(--c); }
+.tm-h { position: absolute; top: -2px; width: 18px; height: 36px; background: #fff; color: #000; font-weight: 800; display: grid; place-items: center; border-radius: 4px; touch-action: none; cursor: ew-resize; font-size: 15px; }
+.tm-h.start { left: -16px; }
+.tm-h.end { right: -16px; }
+.tm-head { position: absolute; top: 12px; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 4px #000; pointer-events: none; }
+.tm-time { position: absolute; top: -2px; left: 50%; transform: translateX(-50%); font-size: 10.5px; color: var(--dim); direction: ltr; pointer-events: none; }
+.tm-act { display: flex; justify-content: center; padding: 4px 0 2px; }
+.tm-main { min-width: 110px; min-height: 32px; border-radius: 999px; }
+.tm-main.rec { background: var(--bad); color: #fff; border-color: var(--bad); }
+.tm-chips { align-items: center; padding-top: 4px; }
+.tm-chips .chip { min-height: 30px; min-width: 0; padding: 2px 8px; flex-direction: row; gap: 6px; }
+.tm-chips .chip small { color: var(--dim); }
+.tm-lbl { flex: none; color: var(--dim); font-size: 11px; }
+body.stage-pick #preview { cursor: crosshair; outline: 2px dashed var(--acc); }

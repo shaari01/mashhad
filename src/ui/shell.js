@@ -224,6 +224,8 @@ export const layerTitle = layerName;
 const isoTarget = () => {
   const s = app.selected;
   if (!s || !['clip', 'text', 'overlay'].includes(s.type) || !findSelected()) return null;
+  const o = findSelected();
+  if (s.type === 'overlay' && (o.kind === 'fx' || o.fx)) return null; // التأثير يغطي الإطار كله فلا معنى لعزله
   return s;
 };
 let isoWide = false; // في التابلت واللابتوب العزل اختياري بزر «عزل الطبقة»

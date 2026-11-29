@@ -44,3 +44,33 @@ export function chromaKey(img, w, h, opts, maxW = 480) {
   g.putImageData(id, 0, 0);
   return c;
 }
+
+// إزالة خلفية سوداء أو بيضاء (لتأثيرات النار والضوء والدخان المصوَّرة على أسود):
+// الشفافية من سطوع البكسل، ثم «فك الضرب» حتى يبقى اللون نقيًا دون هالة داكنة.
+export function lumaPixels(data, mode = 'black', th = 0.06, soft = 0.5) {
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    const m = mode === 'white' ? 1 - Math.min(r, g, b) / 255 : Math.max(r, g, b) / 255;
+    let a = (m - th) / Math.max(0.01, soft);
+    a = a <= 0 ? 0 : a >= 1 ? 1 : a;
+    if (a > 0) {
+      const k = Math.max(m, 0.02);
+      if (mode === 'white') { data[i] = 255 - (255 - r) / k; data[i + 1] = 255 - (255 - g) / k; data[i + 2] = 255 - (255 - b) / k; }
+      else { data[i] = Math.min(255, r / k); data[i + 1] = Math.min(255, g / k); data[i + 2] = Math.min(255, b / k); }
+    }
+    data[i + 3] = Math.round(data[i + 3] * a * Math.min(1, m / Math.max(0.02, th + soft)));
+  }
+  return data;
+}
+export function lumaKey(img, w, h, opts, maxW = 480) {
+  const s = Math.min(1, maxW / w);
+  const cw = Math.max(2, Math.round(w * s)), ch = Math.max(2, Math.round(h * s));
+  const c = canvasFor('l' + cw + 'x' + ch, cw, ch);
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.clearRect(0, 0, cw, ch);
+  g.drawImage(img, 0, 0, cw, ch);
+  const id = g.getImageData(0, 0, cw, ch);
+  lumaPixels(id.data, opts.mode, opts.th ?? 0.06, opts.soft ?? 0.5);
+  g.putImageData(id, 0, 0);
+  return c;
+}

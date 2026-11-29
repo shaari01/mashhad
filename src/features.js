@@ -70,8 +70,8 @@ export function installFeatures({ addMedia } = {}) {
   T('stickers', 3, 'chroma', 'chroma', 'شاشة خضراء', () => overlayTool(openPipPanel), 'إزالة الخلفية الخضراء من فيديو فوق الفيديو');
   T('stickers', 4, 'track', 'track', 'تتبع الحركة', () => overlayTool(openStickerPanel), 'اجعل الملصق يلحق شخصًا أو شيئًا');
   // تأثيرات
-  T('effects', 0, 'effects', 'effects', 'تأثيرات', () => openFxPanel(), 'انفجار ونار وماء ورياح ومخلوقات وخيال علمي ومرح ورومانسي، كطبقة فوق المقطع');
-  T('effects', 1, 'myfx', 'imgadd', 'تأثيراتي', () => openFxPanel('mine'), 'أضف تأثيراتك المسجلة (شاشة خضراء أو خلفية سوداء أو شفاف)');
+  T('effects', 0, 'effects', 'effects', 'تأثيرات', () => openFxPanel(), 'تأثيرات واقعية بقصة وصوت (نار تحرق الشاشة، موجة، رعد وبرق، زجاج يتحطم…) ورومانسية؛ المس للمعاينة ثم «إضافة» و«إنهاء» لتحديد وقتها');
+  T('effects', 1, 'myfx', 'imgadd', 'تأثيراتي', () => openFxPanel('mine'), 'تأثيراتك من ملفات الفيديو أو من «استوديو التأثيرات»، مع إزالة الخلفية');
   T('effects', 2, 'filter', 'filter', 'فلاتر', () => openFilterPanel('filter'), 'تصوير نهاري وليلي وفلاتر قليلة مختارة');
   T('effects', 3, 'clipfx', 'wand', 'مؤثرات المقطع', openEffectsPanel, 'اهتزاز ووميض وفيلم قديم وتوهج على المقطع نفسه');
   T('effects', 4, 'fxlib', 'library', 'مكتبتي', () => openLibrary('fx'), 'أظهر التأثيرات والفلاتر أو أخفها، واحذف ما أضفته');

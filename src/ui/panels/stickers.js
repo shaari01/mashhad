@@ -9,6 +9,7 @@ import * as lib from '../../media/library.js';
 import { listInbox, removeInbox, APP_LABEL } from '../../media/inbox.js';
 import { h, btn, slider, seg, openSheet, refreshSheet, toast } from '../dom.js';
 import { colorRow } from './text.js';
+import { timingBar } from '../timing.js';
 
 const EMOJI = ['😂', '🤣', '😍', '😎', '😱', '😭', '🥳', '😡', '🤔', '😴', '🤯', '😇', '👍', '👏', '🙏', '💪', '❤️', '🔥', '⭐', '✨', '🎉', '🎂', '🎈', '🎁', '💯', '👀', '💥', '💨', '💤', '❓', '❗', '✅', '🌹', '🌙', '☀️', '🕋', '🇸🇦', '⚽', '🐪', '☕'];
 
@@ -117,6 +118,27 @@ function overlayEditor(body, o) {
   const isMedia = o.kind === 'image' || o.kind === 'video' || o.kind === 'anim';
   body.append(h('div.row', {}, btn('ملصق آخر', () => { select(null); refreshSheet(); }, { icon: 'plus' }),
     h('span.hint', {}, o.kind === 'emoji' ? o.content : o.kind === 'shape' ? SHAPES[o.content] : o.kind === 'cartoon' ? CARTOONS[o.content]?.label : o.kind === 'video' ? 'فيديو فوق فيديو' : 'صورة')));
+  // التوقيت مثل فيفافيديو: «إضافة» تضع نسخة من هذا الملصق عند المؤشر، ثم «إنهاء»
+  const isFxO = (x) => x.kind === 'fx' || x.fx;
+  const ovName = (x) => (x.kind === 'emoji' ? x.content : x.kind === 'shape' ? SHAPES[x.content] : x.kind === 'cartoon' ? CARTOONS[x.content]?.label : x.kind === 'video' ? 'فيديو' : 'صورة') || 'ملصق';
+  const tb = timingBar({
+    color: '#FF8A3D',
+    items: () => app.project.overlays.filter((x) => !isFxO(x)),
+    selId: () => (app.selected?.type === 'overlay' ? app.selected.id : null),
+    select: (it) => { select('overlay', it.id); },
+    label: ovName,
+    canAdd: () => !!findSelected() || !!o,
+    natural: (it) => Math.max(1, it.end - it.start),
+    add: () => {
+      const src = findSelected() || o;
+      const c = { ...JSON.parse(JSON.stringify(src)), id: 'ovl_' + Math.random().toString(36).slice(2, 10) };
+      app.project.overlays.push(c);
+      select('overlay', c.id);
+      return c;
+    },
+    remove: (it) => { edit('حذف الملصق', (p) => { p.overlays = p.overlays.filter((x) => x.id !== it.id); }); select(null); refreshSheet(); },
+  });
+  body.append(tb.el);
   body.append(h('p.hint', {}, 'اسحب الملصق على المعاينة لتحريكه، وكبّره بإصبعين.'));
   body.append(slider('الحجم', { min: 0.05, max: 1.2, step: 0.01, value: o.size, fmt: (v) => Math.round(v * 100), oninput: (v) => { o.size = v; live(); }, onchange: () => commit('حجم الملصق') }));
   body.append(slider('الدوران', { min: -180, max: 180, step: 1, value: o.rot || 0, fmt: (v) => v + '°', oninput: (v) => { o.rot = v; live(); }, onchange: () => commit('دوران الملصق') }));
@@ -144,15 +166,11 @@ function overlayEditor(body, o) {
   const chips = (cur, list, pick) => { const el = h('div.chips', { style: { flexWrap: 'wrap' } }); for (const [k, l] of Object.entries(list)) el.append(h('button.chip' + (cur === k ? '.on' : ''), { 'data-k': k, onclick: () => pick(k) }, l)); return el; };
   body.append(h('p.hint', {}, 'الدخول'), chips(o.animIn, STICKER_IN, (v) => { edit('دخول الملصق', () => { o.animIn = v; }); app.preview.seek(o.start + 0.01); }));
   body.append(h('p.hint', {}, 'الخروج'), chips(o.animOut, STICKER_OUT, (v) => { edit('خروج الملصق', () => { o.animOut = v; }); app.preview.seek(Math.max(o.start, o.end - 0.6)); }));
-  const T = Math.max(0.5, layout(app.project).duration);
-  body.append(slider('يظهر عند', { min: 0, max: T, step: 0.05, value: o.start, fmt: (v) => fmtTime(v, true), oninput: (v) => { const d = o.end - o.start; o.start = v; o.end = v + d; live(); }, onchange: () => commit('توقيت') }));
-  body.append(slider('المدة', { min: 0.2, max: Math.max(1, T), step: 0.05, value: o.end - o.start, fmt: (v) => v.toFixed(1) + ' ث', oninput: (v) => { o.end = o.start + v; live(); }, onchange: () => commit('مدة') }));
   body.append(h('div.row', {},
-    btn('يبدأ من المؤشر', () => edit('توقيت', () => { const d = o.end - o.start; o.start = app.preview.time; o.end = o.start + d; })),
-    btn('حتى نهاية الفيديو', () => edit('توقيت', () => { o.end = T; })),
     btn('نسخ', () => { const c = { ...JSON.parse(JSON.stringify(o)), id: 'ovl_' + Math.random().toString(36).slice(2, 10), x: Math.min(0.9, o.x + 0.08), y: Math.min(0.9, o.y + 0.08) }; edit('نسخ الملصق', (p) => p.overlays.push(c)); select('overlay', c.id); }, { icon: 'copy' }),
     btn('حذف', () => { edit('حذف الملصق', (p) => { p.overlays = p.overlays.filter((x) => x.id !== o.id); }); select(null); refreshSheet(); }, { icon: 'delete', cls: 'danger' })));
   overlayExtras(body, o);
+  return tb.cleanup;
 }
 
 export function openPipPanel() {

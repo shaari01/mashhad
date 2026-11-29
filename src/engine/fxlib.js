@@ -2,14 +2,17 @@
 // كلها مولَّدة بالكود (جزيئات وأشكال)، رسم أصلي لبرنامج مشهد بلا ملفات خارجية.
 // كل جزيء دالة صافية في الزمن (لا محاكاة تراكمية)، فيطابق التصدير المعاينة إطارًا بإطار.
 
+import { REAL } from './fxreal.js';
+
 export const FX_GROUPS = {
+  real: 'واقعية',
+  romance: 'رومانسية',
   fire: 'انفجار ونار',
   water: 'ماء',
   wind: 'رياح وغبار',
   creatures: 'مخلوقات',
   scifi: 'خيال علمي',
   fun: 'مرح',
-  romance: 'رومانسي',
 };
 
 const TAU = Math.PI * 2;
@@ -221,7 +224,6 @@ export const FXLIB = {
       ctx.restore();
     }
   } },
-  monster: { label: 'وحش أسطوري', group: 'creatures', needsFile: true },
   // ———— خيال علمي ————
   ufo: { label: 'مركبات فضائية معادية', group: 'scifi', blend: 'source-over', draw(ctx, w, h, t, I, seed) {
     const S = Math.min(w, h);
@@ -383,6 +385,11 @@ function waterBody(ctx, w, h, t, top, seed, alpha, foam = false) {
   }
 }
 
+// التأثيرات الواقعية بقصة تحل محل القديمة بالاسم نفسه (نار، فراشات) فتتحسن المشاريع القديمة تلقائيًا
+Object.assign(FXLIB, REAL);
+// الترتيب: الواقعية والرومانسية أولًا
+for (const k of Object.keys(FXLIB)) if (FXLIB[k].group !== 'real' && FXLIB[k].group !== 'romance') { const v = FXLIB[k]; delete FXLIB[k]; FXLIB[k] = v; }
+
 export const fxSeed = (id) => { let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 100000; return h / 977; };
 
 // رسم تأثير داخل منطقة w×h حول المركز
@@ -391,6 +398,6 @@ export function drawFx(ctx, key, w, h, t, dur, o = {}) {
   if (!fx?.draw) return;
   ctx.save();
   ctx.beginPath(); ctx.rect(-w / 2, -h / 2, w, h); ctx.clip();
-  fx.draw(ctx, w, h, t, clamp(o.intensity ?? 1, 0.2, 2.5), fxSeed(o.id || key), dur);
+  fx.draw(ctx, w, h, t, clamp(o.intensity ?? 1, 0.2, 2.5), fxSeed(o.seedId || o.id || key), dur, o);
   ctx.restore();
 }

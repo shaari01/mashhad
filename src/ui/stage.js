@@ -25,6 +25,9 @@ function hit(nx, ny) {
 }
 const inside = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
 export const stageDragging = () => !!window.__stageDrag;
+// وضع «حدّد نقطة»: لمسة على المعاينة تعطي موضعها (مثل نقطة بداية النار) بدل التحديد والسحب
+let pickFn = null;
+export function setStagePick(fn) { pickFn = fn; document.body.classList.toggle('stage-pick', !!fn); }
 
 export function installStage({ onOpen } = {}) {
   const cv = $('#preview');
@@ -33,6 +36,7 @@ export function installStage({ onOpen } = {}) {
   cv.addEventListener('pointerdown', (e) => {
     const r = cv.getBoundingClientRect();
     const nx = (e.clientX - r.left) / r.width, ny = (e.clientY - r.top) / r.height;
+    if (pickFn) { e.preventDefault(); pickFn(Math.max(0, Math.min(1, nx)), Math.max(0, Math.min(1, ny))); return; }
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 2 && drag) { // تكبير بإصبعين
       const [a, b] = [...pointers.values()];

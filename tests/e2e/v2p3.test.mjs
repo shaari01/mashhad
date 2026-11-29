@@ -18,7 +18,7 @@ test('ملصقات كرتونية ومتحركة', { timeout: 200000 }, async ()
     assert.equal(p.overlays[0].content, 'dallah');
     // حركة الدخول والخروج
     await page.locator('.sheet .chip[data-k="drop"]').first().click();
-    await page.locator('.sheet .chips').nth(1).locator('.chip[data-k="fly"]').click();
+    await page.locator('.sheet .chip[data-k="fly"]').first().click();
     p = await proj(page);
     assert.equal(p.overlays[0].animIn, 'drop');
     assert.equal(p.overlays[0].animOut, 'fly');

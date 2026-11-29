@@ -4,7 +4,8 @@ import { layout, activeAt, sourceTime, speedAt, clamp } from '../core/timeline.j
 import { drawFrame } from './render.js';
 import { scheduleMix } from './audio.js';
 import * as lib from '../media/library.js';
-import { overlayFrameSpecs } from './overlays.js';
+import { overlayFrameSpecs, drawOverlays } from './overlays.js';
+import { ensureFxSounds, addFxBuffers, fxSoundKey } from './fxsound.js';
 
 export class Preview {
   constructor(canvas, getProject) {
@@ -86,7 +87,7 @@ export class Preview {
     if (!this.audioCtx) this.audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' });
     try { await this.audioCtx.resume(); } catch (e) {}
     const p = this.getProject();
-    await Promise.race([Promise.all(lib.mediaIdsOf(p).map((id) => lib.loadAudio(id))), new Promise((r) => setTimeout(r, 600))]);
+    await Promise.race([Promise.all([...lib.mediaIdsOf(p).map((id) => lib.loadAudio(id)), ensureFxSounds(p)]), new Promise((r) => setTimeout(r, 900))]);
     if (!this.playing) return;
     this.restartAudio();
     this.emit();
@@ -96,7 +97,15 @@ export class Preview {
     if (this.mix) { this.mix.stop(); this.mix = null; }
     if (!this.playing || !this.audioCtx) return;
     const p = this.getProject();
-    const buffers = lib.audioBuffers(lib.mediaIdsOf(p));
+    const buffers = addFxBuffers(lib.audioBuffers(lib.mediaIdsOf(p)), p);
+    // أصوات تأثيرات لم تُجهَّز بعد: نعيد الجدولة حين تجهز
+    this._fxTried ||= new Set();
+    const miss = (p.overlays || []).map(fxSoundKey).filter((k) => k && !buffers.has(k) && !this._fxTried.has(k));
+    if (!this._fxWait && miss.length) {
+      this._fxWait = true;
+      miss.forEach((k) => this._fxTried.add(k));
+      ensureFxSounds(p).then(() => { this._fxWait = false; if (this.playing) this.restartAudio(); });
+    }
     this.clockBase = this.audioCtx.currentTime + 0.05;
     this.clockFrom = this.time;
     if (!this.out) { this.out = this.audioCtx.createGain(); this.out.connect(this.audioCtx.destination); }
@@ -214,8 +223,14 @@ export class Preview {
       this.ctx.fillStyle = '#15171c';
       this.ctx.fillRect(0, 0, W, H);
     }
+    // معاينة فورية لتأثير مختار من المكتبة قبل إضافته (تدور في حلقة)
+    if (this.ghost) {
+      const g = this.ghost, D = g.end - g.start;
+      const lt = ((performance.now() - g.t0) / 1000) % D;
+      drawOverlays(this.ctx, W, H, { overlays: [g] }, g.start + lt, null, null, true);
+    }
     if (this.extraDraw) this.extraDraw(this.ctx, W, H, t);
-    this.dirty = !ok;
+    this.dirty = !ok || !!this.ghost;
     this.gc();
   }
 

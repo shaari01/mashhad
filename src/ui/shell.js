@@ -42,25 +42,26 @@ export function applyUI() {
 }
 window.addEventListener('resize', () => applyUI());
 
-// ———— الشاشة الأم ————
+// ———— البيت (التصحيحات الموحّدة §5): الشاشة الأولى هي قائمة البيت نفسها ————
 export async function showHome() {
   await saveNow().catch(() => {});
   if (sheetId()) closeSheet();
   document.body.classList.add('at-home');
   $('#home').classList.remove('hidden');
   try { sessionStorage.removeItem('mashhad.editing'); } catch {}
-  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
   app.preview?.pause?.();
   await renderHome();
 }
-
-export function openEditor({ fullscreen = true } = {}) {
+export function hideHome() {
   document.body.classList.remove('at-home');
   $('#home').classList.add('hidden');
+}
+
+export function openEditor({ fullscreen = true } = {}) {
+  hideHome();
   try { sessionStorage.setItem('mashhad.editing', '1'); } catch {}
   if (history.state?.v !== 'editor') history.pushState({ v: 'editor' }, '');
-  // ملء الشاشة على الجوال والتابلت: يُطلب مع أول لمسة داخل المحرر (المتصفح يشترط لمسة من المستخدم،
-  // ونافذة اختيار الملفات تستهلك لمسة الفتح)
+  // ملء الشاشة على الجوال والتابلت: يُطلب مع أول لمسة داخل المحرر
   wantFS = fullscreen && uiMode() !== 'laptop';
   emit('project');
   renderToolbar();
@@ -74,29 +75,37 @@ document.addEventListener('pointerup', () => {
 }, true);
 
 async function renderHome() {
+  const rows = $('#home-rows');
+  const row = (ic, label, run, id) => { const b = h('button.hmrow', { type: 'button', 'data-home': id }, h('span', {}, label)); b.insertAdjacentHTML('afterbegin', icon(ic, 20)); b.onclick = run; return b; };
+  rows.replaceChildren(
+    row('newdoc', 'جديد', () => startNew(), 'new'),
+    row('folder', 'فتح', () => openFile(), 'open'),
+    row('save', 'حفظ', async () => { await saveNow(); toast('حُفظ'); }, 'save'),
+    row('saveas', 'حفظ باسم', () => hooks.saveAs?.(), 'saveas'),
+    row('settings', 'إعدادات', () => hooks.openSettings?.(), 'settings'),
+    row('logout', 'إنهاء', async () => { await saveNow(); toast('حُفظ'); setTimeout(() => window.close(), 300); }, 'exit'));
+  $('#home-close').classList.toggle('hidden', !app.project.clips.length);
   const box = $('#home-projects');
   box.innerHTML = '';
   const projects = (await db.all('projects')).sort((a, b) => b.updatedAt - a.updatedAt);
-  if (!projects.length) box.append(h('div.home-empty', {}, 'لا مشاريع بعد. ابدأ بـ«مشروع جديد».'));
   for (const p of projects) {
     const open = async () => { if (p.id !== app.project.id) await loadProject(p); openEditor(); };
-    const card = h('div.pcard', { 'data-project': p.id },
-      h('button.pthumb', { 'aria-label': 'افتح ' + p.name, style: { backgroundImage: p.thumb ? `url(${p.thumb})` : '' }, onclick: open }),
-      h('button.pmeta', { onclick: open, style: { textAlign: 'start' } }, h('b', {}, p.name), h('small', {}, `${p.clips.length} مقطع · ${fmtTime(projectDuration(p))} · ${new Date(p.updatedAt).toLocaleDateString('ar')}`)));
-    const more = h('button.more', { 'aria-label': 'خيارات المشروع', html: icon('more', 18) });
+    const card = h('div.pcard' + (p.id === app.project.id ? '.on' : ''), { 'data-project': p.id },
+      h('button.pthumb', { 'aria-label': p.name, style: { backgroundImage: p.thumb ? `url(${p.thumb})` : '' }, onclick: open }),
+      h('button.pmeta', { onclick: open }, h('b', {}, p.name), h('small', {}, fmtTime(projectDuration(p)))));
+    const more = h('button.more', { 'aria-label': 'خيارات', html: icon('more', 18) });
     more.onclick = (e) => {
       e.stopPropagation();
       popMenu(more, [
-        ['افتح', 'folder', open],
-        ['إعادة تسمية', 'text', async () => {
+        ['فتح', 'folder', open],
+        ['تسمية', 'text', async () => {
           const inp = h('input.inp', { value: p.name, dir: 'rtl' });
-          modal('إعادة تسمية', h('div', {}, inp, h('div.row', {}, h('button.btn.pri', { onclick: async () => { p.name = inp.value.trim() || p.name; await db.put('projects', p); if (p.id === app.project.id) { app.project.name = p.name; emit('project'); } closeModal(); renderHome(); } }, 'حفظ'))));
+          modal('تسمية', h('div', {}, inp, h('div.row', {}, h('button.btn.pri', { onclick: async () => { p.name = inp.value.trim() || p.name; await db.put('projects', p); if (p.id === app.project.id) { app.project.name = p.name; emit('project'); } closeModal(); renderHome(); } }, 'حفظ'))));
           inp.focus();
         }],
         ['نسخة', 'copy', async () => { const c = clone(p); c.id = uid('prj'); c.name = p.name + ' (نسخة)'; c.updatedAt = Date.now(); await db.put('projects', c); renderHome(); }],
-        ['حفظ ملف المشروع', 'download', () => { const c = clone(p); delete c.thumb; download(new Blob([JSON.stringify({ mashhad: 1, project: c })], { type: 'application/json' }), (p.name || 'مشروع') + '.mashhad'); }],
         ['حذف', 'delete', async () => {
-          if (!(await confirmBox(`حذف المشروع «${p.name}»؟ لا يمكن التراجع عن هذا.`, 'احذف'))) return;
+          if (!(await confirmBox(`حذف «${p.name}»؟`, 'احذف'))) return;
           await db.del('projects', p.id);
           if (p.id === app.project.id) await newProj();
           renderHome();
@@ -171,30 +180,9 @@ export const menuOpen = () => !!menuEl;
 // قائمة الزر الأيمن عند موضع المؤشر
 export const popMenuAt = (x, y, items) => popMenu({ getBoundingClientRect: () => ({ left: x, right: x, top: y, bottom: y }) }, items);
 
-// ———— شريط الطبقات: النصوص والملصقات والصور فوق الفيديو ————
+// ———— أسماء الطبقات وأوامرها (قائمة الزر الأيمن في اللابتوب) ————
 const layerName = (type, o) => type === 'text' ? (o.text || 'نص').split('\n')[0].slice(0, 18) : o.kind === 'emoji' ? o.content : o.kind === 'fx' ? (FXLIB[o.content]?.label || 'تأثير') : o.kind === 'cartoon' ? (CARTOONS[o.content]?.label || 'ملصق') : o.label || (o.kind === 'video' ? 'فيديو' : o.kind === 'anim' ? 'متحرك' : 'صورة');
-export function renderLayers() {
-  const box = $('#layers');
-  const p = app.project;
-  const list = [
-    ...(p.overlays || []).map((o) => ['overlay', o]),
-    ...(p.texts || []).filter((t) => !t.lyric).map((t) => ['text', t]),
-  ];
-  box.classList.toggle('hidden', !list.length);
-  box.innerHTML = '';
-  for (const [type, o] of list) {
-    const sel = app.selected?.type === type && app.selected.id === o.id;
-    const chip = h('div.lchip' + (sel ? '.sel' : '') + (o.hidden ? '.off' : ''), { role: 'listitem', 'data-layer': o.id });
-    const main = h('button', { type: 'button', style: { display: 'flex', alignItems: 'center', gap: '4px', minWidth: 0 }, onclick: () => { select(type, o.id); seekInto(o); (type === 'text' ? hooks.openText : hooks.openOverlay)?.(o); } });
-    main.innerHTML = icon(type === 'text' ? 'text' : o.kind === 'fx' || o.fx ? 'effects' : ['emoji', 'cartoon', 'shape'].includes(o.kind) ? 'sticker' : 'pip', 16).replace('class="ico"', 'class="ico k"');
-    main.append(h('span.nm', {}, layerName(type, o)));
-    if (o.locked) main.append(h('span.lk', {}, '🔒'));
-    const more = h('button.more', { type: 'button', 'aria-label': 'خيارات الطبقة', html: icon('more', 16) });
-    more.onclick = () => layerMenu(more, type, o);
-    chip.append(main, more);
-    box.append(chip);
-  }
-}
+export function renderLayers() {}
 function seekInto(o) {
   const t = app.preview.time;
   if (t < o.start || t >= o.end) app.preview.seek(o.start + Math.min(0.3, (o.end - o.start) / 2));
@@ -220,31 +208,8 @@ export function layerItems(type, o) {
 }
 export const layerTitle = layerName;
 
-// ———— صفحة العزل: الطبقة وحدها وخلفها الباقي بشفافية ————
-const isoTarget = () => {
-  const s = app.selected;
-  if (!s || !['clip', 'text', 'overlay'].includes(s.type) || !findSelected()) return null;
-  const o = findSelected();
-  if (s.type === 'overlay' && (o.kind === 'fx' || o.fx)) return null; // التأثير يغطي الإطار كله فلا معنى لعزله
-  return s;
-};
-let isoWide = false; // في التابلت واللابتوب العزل اختياري بزر «عزل الطبقة»
 function syncIso() {
-  const open = !!sheetId();
-  const t = open ? isoTarget() : null;
-  const want = open && !!t && (uiMode() === 'mobile' || isoWide);
-  iso.on = want;
-  iso.type = t?.type || null;
-  iso.id = t?.id || null;
-  document.body.classList.toggle('iso-on', open && (uiMode() === 'mobile' || isoWide));
-  $('#iso-toggle').classList.toggle('on', isoWide);
-  const row = $('#iso-row');
-  row.classList.toggle('hidden', !want);
-  if (want && !row.firstChild) {
-    row.append(slider('شفافية الباقي', { min: 0, max: 100, step: 5, value: Math.round(iso.alpha * 100), fmt: (v) => v + '%', oninput: (v) => { iso.alpha = v / 100; app.preview.dirty = true; } }));
-    hydrateIcons(row);
-  }
-  if (!open && uiMode() !== 'laptop') resetView();
+  if (!sheetId() && uiMode() !== 'laptop' && !document.body.classList.contains('iso-page')) resetView();
   if (app.preview) app.preview.dirty = true;
 }
 
@@ -274,9 +239,8 @@ export const togglePan = () => setPan(!document.body.classList.contains('pan'));
 export function resetView() { view.z = 1; applyView(); setPan(false); }
 function setPan(on) {
   document.body.classList.toggle('pan', on);
-  $('#iso-hand').classList.toggle('on', on);
-  $('#iso-select').classList.toggle('on', !on);
 }
+export const viewZ = () => view.z;
 function installView() {
   const st = $('#stage');
   const ptr = new Map();
@@ -284,9 +248,9 @@ function installView() {
   st.addEventListener('pointerdown', (e) => {
     ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const pan = document.body.classList.contains('pan');
-    if (ptr.size === 2 && !window.__stageDrag) {
+    if (ptr.size === 2 && !window.__stageDrag && !window.__framing) {
       const [a, b] = [...ptr.values()];
-      g = { d0: Math.hypot(a.x - b.x, a.y - b.y), z0: view.z, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, x0: view.x, y0: view.y };
+      g = { d0: Math.hypot(a.x - b.x, a.y - b.y), z0: view.z, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, x0: view.x, y0: view.y, t0: performance.now(), r: 1 };
       e.stopPropagation();
     } else if (pan && ptr.size === 1) {
       g = { px: e.clientX, py: e.clientY, x0: view.x, y0: view.y };
@@ -301,7 +265,8 @@ function installView() {
     if (!g) return;
     if (g.d0 && ptr.size >= 2) {
       const [a, b] = [...ptr.values()];
-      view.z = Math.max(1, Math.min(5, g.z0 * Math.hypot(a.x - b.x, a.y - b.y) / g.d0));
+      g.r = Math.hypot(a.x - b.x, a.y - b.y) / g.d0;
+      view.z = Math.max(0.5, Math.min(5, g.z0 * g.r));
       view.x = g.x0 + (a.x + b.x) / 2 - g.mx;
       view.y = g.y0 + (a.y + b.y) / 2 - g.my;
       applyView();
@@ -309,36 +274,37 @@ function installView() {
     } else if (g.px != null) {
       view.x = g.x0 + e.clientX - g.px;
       view.y = g.y0 + e.clientY - g.py;
-      if (view.z === 1) view.z = 1.0001; // السماح بالتحريك حتى دون تكبير
+      if (view.z === 1) view.z = 1.0001;
       applyView();
       e.stopPropagation();
     }
   }, true);
-  const up = (e) => { ptr.delete(e.pointerId); if (ptr.size < 2 && g?.d0) g = null; if (!ptr.size) g = null; };
+  const up = (e) => {
+    ptr.delete(e.pointerId);
+    // قرصة سريعة (حركة خاطفة ثم رفع) ترجع مساحة العمل إلى الوضع الملائم
+    if (g?.d0 && performance.now() - g.t0 < 300 && Math.abs(g.r - 1) > 0.12) { fitView(); g = null; return; }
+    if (ptr.size < 2 && g?.d0) { if (view.z < 1) fitView(); g = null; }
+    if (!ptr.size) g = null;
+  };
   st.addEventListener('pointerup', up, true);
   st.addEventListener('pointercancel', up, true);
-  // Ctrl + عجلة الفأرة للتكبير (اللابتوب)
   st.addEventListener('wheel', (e) => {
     if (!e.ctrlKey) return;
     e.preventDefault();
     setZoom(view.z * (e.deltaY < 0 ? 1.1 : 0.9));
   }, { passive: false });
-  $('#iso-zoom').onclick = () => { const i = ZOOMS.findIndex((z) => z >= view.z - 0.01); view.z = ZOOMS[(i + 1) % ZOOMS.length]; if (view.z === 1) { view.x = 0; view.y = 0; } applyView(); };
-  $('#iso-hand').onclick = () => setPan(!document.body.classList.contains('pan'));
-  $('#iso-select').onclick = () => setPan(false);
-  $('#iso-toggle').onclick = () => { isoWide = !isoWide; syncIso(); };
-  $('#iso-undo').onclick = () => { const l = undo(); if (l != null) toast('تراجع: ' + (l || '')); };
-  $('#iso-redo').onclick = () => { const l = redo(); if (l != null) toast('تقدّم: ' + (l || '')); };
 }
 
 // ———— زر الرجوع في أندرويد: يعمل مثل ✕ (مع التأكيد) ————
 function installBack() {
   let skip = false;
-  document.addEventListener('sheet', (e) => {
+  const onLayer = (e) => {
     if (e.detail && history.state?.v !== 'sheet') history.pushState({ v: 'sheet' }, '');
-    if (!e.detail && history.state?.v === 'sheet') { skip = true; history.back(); }
+    if (!e.detail && !sheetId() && !document.body.classList.contains('iso-page') && history.state?.v === 'sheet') { skip = true; history.back(); }
     syncIso();
-  });
+  };
+  document.addEventListener('sheet', onLayer);
+  document.addEventListener('iso', onLayer);
   window.addEventListener('popstate', async () => {
     if (skip) { skip = false; return; }
     if (!$('#modal').classList.contains('hidden')) { closeModal(); history.pushState({ v: sheetId() ? 'sheet' : 'editor' }, ''); return; }
@@ -347,24 +313,20 @@ function installBack() {
       if (!ok && sheetId()) history.pushState({ v: 'sheet' }, '');
       return;
     }
-    if (!document.body.classList.contains('at-home')) {
-      if (await confirmBox('الخروج إلى الشاشة الأم؟ مشروعك محفوظ.', 'خروج')) showHome();
-      else history.pushState({ v: 'editor' }, '');
+    if (document.body.classList.contains('iso-page')) {
+      const ok = await hooks.cancelIso?.();
+      if (!ok && document.body.classList.contains('iso-page')) history.pushState({ v: 'sheet' }, '');
+      return;
     }
+    if (!document.body.classList.contains('at-home')) { history.pushState({ v: 'editor' }, ''); showHome(); }
   });
 }
 
 export function installShell() {
   installView();
   installBack();
-  $('#home-new').onclick = () => startNew();
-  $('#home-open').onclick = () => openFile();
-  $('#home-settings').onclick = () => hooks.openSettings?.();
-  $('#home-guide').onclick = () => hooks.openGuide?.();
-  $('#btn-help').onclick = () => hooks.openGuide?.();
-  $('#btn-exit').onclick = async () => { if (await confirmBox('الخروج إلى الشاشة الأم؟ مشروعك محفوظ.', 'خروج')) { if (history.state?.v === 'editor') history.back(); showHome(); } };
-  $('#btn-draft').onclick = async () => { await saveNow(); toast('حُفظت المسودة في «مشاريعي»'); if (history.state?.v === 'editor') history.back(); showHome(); };
-  on((w) => { if (w !== 'live') renderLayers(); if (w === 'select') syncIso(); });
+  $('#btn-home').onclick = () => showHome();
+  $('#home-close').onclick = () => openEditor({ fullscreen: false });
   applyUI();
 }
 export { saveSettings };

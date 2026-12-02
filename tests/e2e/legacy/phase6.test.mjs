@@ -1,7 +1,7 @@
 // المرحلة 6: تتبع الحركة، والشاشة الخضراء، والترجمة التلقائية (بخدمة وهمية)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, openApp, chooseFiles, proj, saveExport, ffprobe, waitFor , tool, setSlider } from './helpers.mjs';
+import { startServer, openApp, chooseFiles, proj, saveExport, ffprobe, waitFor , tool, setSlider } from '../helpers.mjs';
 
 test('المرحلة 6: تتبع وشاشة خضراء وترجمة', { timeout: 300000 }, async () => {
   const srv = await startServer(4180);

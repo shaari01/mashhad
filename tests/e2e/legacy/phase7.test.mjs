@@ -1,7 +1,7 @@
 // ملاحظات علي بعد التجربة: أيقونات صغيرة بمجموعات، و✓/✕ مع المعاينة، ومنزلقات آمنة، وأدوات الفيديو والصوت والنص، والمكتبة
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, openApp, chooseFiles, proj, waitFor, tool, setSlider } from './helpers.mjs';
+import { startServer, openApp, chooseFiles, proj, waitFor, tool, setSlider } from '../helpers.mjs';
 
 test('ملاحظات علي: الواجهة والأدوات الجديدة', { timeout: 240000 }, async () => {
   const srv = await startServer(4181);

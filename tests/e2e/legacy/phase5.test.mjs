@@ -1,7 +1,7 @@
 // المرحلة 5: الفلاتر وتوحيد الألوان، والمؤثرات المرئية، والإطارات، والخط الزمني المتقدم
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, openApp, chooseFiles, proj, saveExport, ffprobe, waitFor , tool, setSlider } from './helpers.mjs';
+import { startServer, openApp, chooseFiles, proj, saveExport, ffprobe, waitFor , tool, setSlider } from '../helpers.mjs';
 
 test('المرحلة 5: فلاتر ومؤثرات وخط زمني', { timeout: 300000 }, async () => {
   const srv = await startServer(4179);

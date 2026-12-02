@@ -1,7 +1,7 @@
 // استوديو التأثيرات: من فيديو بإزالة الخلفية، والتوليد، ووصول التأثير إلى «تأثيراتي» في مشهد
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, openApp, chooseFiles, proj, waitFor, tool } from './helpers.mjs';
+import { startServer, openApp, chooseFiles, proj, waitFor, tool } from '../helpers.mjs';
 
 test('استوديو التأثيرات', { timeout: 240000 }, async () => {
   const srv = await startServer(4197);

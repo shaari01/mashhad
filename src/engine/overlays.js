@@ -1,3 +1,4 @@
+import { textStill } from './text.js';
 // الملصقات والطبقات فوق الفيديو: إيموجي، وأشكال، وأسهم، وفقاعات كلام، وصورك (PNG/GIF)،
 // وفيديو أو صورة فوق فيديو (PiP). مع حركة دخول، وتتبع حركة، وإزالة الخلفية الخضراء.
 import { clamp } from '../core/timeline.js';
@@ -149,7 +150,9 @@ export function drawOverlays(ctx, W, H, project, t, frames, assets, keepBoxes = 
     let sc = 1, alpha = o.opacity ?? 1, mx = 0, my = 0, mr = 0;
     const ad = Math.min(o.animDur || 0.35, dur / 3);
     const w = o.size * S;
-    if (local < ad) {
+    const A = textStill.on && typeof window !== 'undefined' ? window.__app : null;
+    const still = !!(A && A.selected?.id === o.id && A.preview && !A.preview.playing);
+    if (local < ad && !still) {
       const q = local / ad, e = 1 - Math.pow(1 - q, 3);
       switch (o.animIn) {
         case 'pop': sc *= Math.max(0.01, backOut(q)); alpha *= Math.min(1, q * 3); break;
@@ -160,7 +163,7 @@ export function drawOverlays(ctx, W, H, project, t, frames, assets, keepBoxes = 
         case 'spin': mr += (1 - e) * Math.PI * 2; sc *= 0.2 + 0.8 * e; break;
       }
     }
-    if (dur - local < ad) {
+    if (dur - local < ad && !still) {
       const q = (dur - local) / ad, e = 1 - Math.pow(1 - q, 3); // 1 ظاهر ← 0 مختفٍ
       switch (o.animOut) {
         case 'fade': alpha *= q; break;

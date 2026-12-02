@@ -11,9 +11,9 @@ import { h, btn, slider, seg, openSheet, refreshSheet, toast } from '../dom.js';
 import { colorRow } from './text.js';
 import { timingBar } from '../timing.js';
 
-const EMOJI = ['😂', '🤣', '😍', '😎', '😱', '😭', '🥳', '😡', '🤔', '😴', '🤯', '😇', '👍', '👏', '🙏', '💪', '❤️', '🔥', '⭐', '✨', '🎉', '🎂', '🎈', '🎁', '💯', '👀', '💥', '💨', '💤', '❓', '❗', '✅', '🌹', '🌙', '☀️', '🕋', '🇸🇦', '⚽', '🐪', '☕'];
+export const EMOJI = ['😂', '🤣', '😍', '😎', '😱', '😭', '🥳', '😡', '🤔', '😴', '🤯', '😇', '👍', '👏', '🙏', '💪', '❤️', '🔥', '⭐', '✨', '🎉', '🎂', '🎈', '🎁', '💯', '👀', '💥', '💨', '💤', '❓', '❗', '✅', '🌹', '🌙', '☀️', '🕋', '🇸🇦', '⚽', '🐪', '☕'];
 
-function addOverlay(o) {
+export function addOverlay(o) {
   const t0 = app.preview.time;
   const T = Math.max(layout(app.project).duration, t0 + 0.5);
   const ov = newOverlay({ start: t0, end: Math.min(T, t0 + (o.dur || 3)), ...o });
@@ -31,7 +31,7 @@ export async function importOverlayMedia(kind = 'image') {
   } catch (e) { toast(e.message, 4000); return null; }
 }
 
-function overlayFromRecord(rec, pip = false) {
+export function overlayFromRecord(rec, pip = false) {
   if (rec.kind === 'video') return addOverlay({ kind: 'video', mediaId: rec.id, dur: Math.min(rec.duration, 5), size: 0.45, x: 0.72, y: 0.25, animIn: 'zoom', border: { color: '#ffffff', width: 1, radius: 0.06 } });
   return addOverlay({ kind: rec.animated ? 'anim' : 'image', mediaId: rec.id, size: pip ? 0.45 : 0.35, x: pip ? 0.72 : 0.5, y: pip ? 0.25 : 0.4, border: pip ? { color: '#ffffff', width: 1, radius: 0.06 } : null });
 }

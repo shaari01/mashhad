@@ -48,10 +48,8 @@ export async function openMenu() {
 
 function installHelp() {
   const box = h('div');
-  if (window.matchMedia('(display-mode: standalone)').matches) box.append(h('p.hint', {}, 'البرنامج مثبّت ويعمل بلا إنترنت.'));
-  if (window.__installPrompt) box.append(btn('ثبّت البرنامج الآن', async () => { window.__installPrompt.prompt(); window.__installPrompt = null; }, { cls: 'pri', icon: 'download' }));
-  box.append(h('p.hint', {}, 'جوال أو تابلت سامسونج (Chrome): القائمة ⋮ ← «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».'),
-    h('p.hint', {}, 'اللابتوب (Chrome أو Edge): أيقونة التثبيت في شريط العنوان، أو القائمة ← «تثبيت مشهد».'));
+  if (window.__installPrompt) box.append(btn('تثبيت', async () => { window.__installPrompt.prompt(); window.__installPrompt = null; }, { cls: 'pri', icon: 'download' }));
+  else box.append(h('p.hint', {}, window.matchMedia('(display-mode: standalone)').matches ? '✓' : '⋮ ← تثبيت التطبيق'));
   return box;
 }
 
@@ -61,27 +59,22 @@ export async function openSettings() {
   const est = await navigator.storage?.estimate?.().catch(() => null);
   body.append(
     h('div.row', {}, h('label', {}, 'الواجهة'), seg([['auto', 'تلقائي'], ['mobile', 'جوال'], ['tablet', 'تابلت'], ['laptop', 'لابتوب']], s.ui || 'auto', (v) => { s.ui = v; saveSettings(); window.__applyUI?.(); })),
-    h('p.hint', {}, 'تلقائيًا: الجوال للشاشات الضيقة، والتابلت للشاشات المتوسطة واللمس، واللابتوب للشاشة العريضة مع الفأرة.'),
-    h('div.row', {}, btn('المكتبة (خطوطي وملصقاتي ومؤثراتي)', () => import('./library.js').then((m) => m.openLibrary()), { icon: 'library' }), btn('اختبار أداء الجهاز', () => openBenchmark(), { icon: 'speed' })),
-    h('div.row', {}, btn('دليل الأدوات', () => import('./guide.js').then((m) => m.openGuide()), { icon: 'help' }), btn('اختصارات لوحة المفاتيح', () => import('../keys.js').then((m) => m.openKeys()), { icon: 'keyboard' })),
-  );
-  body.append(
-    h('div.row', {}, h('label', {}, 'حفظ الملفات'), seg([['ref', 'إشارة للأصل (بلا نسخ)'], ['copy', 'نسخة داخل البرنامج']], s.copyAlways ? 'copy' : 'ref', (v) => { s.copyAlways = v === 'copy'; saveSettings(); })),
-    h('p.hint', {}, lib.canUseHandles()
-      ? 'على هذا الجهاز يمكن الإشارة للملف الأصلي دون نسخه. إن نقلت الملف أو حذفته فسيطلب البرنامج استبداله.'
-      : 'هذا المتصفح (أندرويد) لا يسمح بالإشارة الدائمة للملفات، فتُنسخ المقاطع داخل مساحة البرنامج تلقائيًا حتى لا يضيع المشروع.'),
+    h('div.row', {}, h('label', {}, 'الإيماءات'), seg([['on', 'تعمل'], ['off', 'متوقفة']], s.gestures === false ? 'off' : 'on', (v) => { s.gestures = v === 'on'; saveSettings(); })),
+    h('div.row', {}, h('label', {}, 'حفظ الملفات'), seg([['ref', 'إشارة للأصل'], ['copy', 'نسخة داخلية']], s.copyAlways ? 'copy' : 'ref', (v) => { s.copyAlways = v === 'copy'; saveSettings(); })),
     slider('مدة الصورة', { min: 1, max: 10, step: 0.5, value: s.imageDuration, fmt: (v) => v + ' ث', onchange: (v) => { s.imageDuration = v; app.project.imageDuration = v; saveSettings(); } }),
+    h('div.row', {}, btn('المكتبة', () => import('./library.js').then((m) => m.openLibrary()), { icon: 'library' }), btn('أداء الجهاز', () => openBenchmark(), { icon: 'speed' }), btn('الاختصارات', () => import('../keys.js').then((m) => m.openKeys()), { icon: 'keyboard' })),
+    h('div.row', {}, h('a.btn', { href: './guide/دليل-مشهد.pdf', download: 'دليل-مشهد.pdf' }, 'الدليل PDF'), h('a.btn', { href: './guide/دليل-مشهد.docx', download: 'دليل-مشهد.docx' }, 'الدليل DOCX')),
   );
-  if (est) body.append(h('p.hint', {}, `المساحة المستخدمة: ${(est.usage / 1048576).toFixed(0)} MB من ${(est.quota / 1048576 / 1024).toFixed(1)} GB متاحة للبرنامج.`));
-  body.append(h('div.row', {}, btn('تنظيف الملفات غير المستخدمة', async () => {
+  if (est) body.append(h('p.hint', {}, `${(est.usage / 1048576).toFixed(0)} MB / ${(est.quota / 1048576 / 1024).toFixed(1)} GB`));
+  body.append(h('div.row', {}, btn('تنظيف الملفات', async () => {
     const projects = await db.all('projects');
     const used = new Set(projects.flatMap((p) => lib.mediaIdsOf(p)));
     const media = await db.all('media');
     let n = 0;
     for (const m of media) if (!used.has(m.id) && m.storage !== 'builtin') { await lib.removeMedia(m.id); n++; }
-    toast(`حُذف ${n} ملف غير مستخدم`);
+    toast(String(n));
   }, { icon: 'delete' })));
   if (typeof window.__extraSettings === 'function') body.append(window.__extraSettings());
-  body.append(h('h3', {}, 'التثبيت على جهازك'), installHelp());
-  modal('إعدادات البرنامج', body);
+  body.append(h('h3', {}, 'التثبيت'), installHelp());
+  modal('إعدادات', body);
 }

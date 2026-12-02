@@ -458,10 +458,20 @@ function lightBand(ctx, src, x0, y0, w, h, bx, px) {
   ctx.restore();
 }
 
+// يضبطها المعاينة فقط (لا التصدير): النص المحدد يظهر كاملًا أثناء التحرير
+export const textStill = { on: false };
 export function drawTexts(ctx, W, H, project, t) {
   hitBoxes.clear();
   for (const tx of project.texts || []) {
     if (t < tx.start || t >= tx.end || tx.hidden) continue;
-    drawText(ctx, W, H, tx, t - tx.start, tx.end - tx.start);
+    let local = t - tx.start;
+    const dur = tx.end - tx.start;
+    // النص المحدد أثناء التحرير (المعاينة متوقفة) يظهر كاملًا بلا حركة دخول أو خروج
+    const a = textStill.on && typeof window !== 'undefined' ? window.__app : null;
+    if (a && a.selected?.id === tx.id && a.preview && !a.preview.playing) {
+      const d = Math.min(tx.animDur || 0.4, dur / 2);
+      local = Math.min(Math.max(local, d), dur - d - 1e-3);
+    }
+    drawText(ctx, W, H, tx, local, dur);
   }
 }

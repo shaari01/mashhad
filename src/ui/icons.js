@@ -1,4 +1,5 @@
 // أيقونات خطية بسيطة (SVG) — مرسومة يدويًا، بلا مكتبات خارجية.
+import { P2 } from './icons2.js';
 const P = {
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/>',
   hand: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10V4.5a1.5 1.5 0 0 1 3 0V11M14 10.5V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7 6 6 0 0 1-5-2.6L2.8 15a1.6 1.6 0 0 1 2.5-2l2.7 2.6"/>',
@@ -89,7 +90,10 @@ const P = {
   move: '<path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4"/>',
 };
 
+Object.assign(P, P2);
+export const hasIcon = (n) => !!P[n];
 export function icon(name, size = 26) {
+  if (!P[name] && typeof window !== 'undefined') (window.__missingIcons ||= new Set()).add(name);
   const body = P[name] || P.info;
   return `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 }
@@ -100,6 +104,6 @@ export function hydrateIcons(root = document) {
     el.dataset.hyd = el.dataset.icon;
     const existing = el.querySelector('svg.ico');
     if (existing) existing.remove();
-    el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon, el.classList.contains('sm') ? 22 : 26));
+    el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon, el.classList.contains('ib2') ? 20 : el.classList.contains('sm') ? 22 : 26));
   });
 }

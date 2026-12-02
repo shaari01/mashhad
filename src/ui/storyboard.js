@@ -66,11 +66,7 @@ export function scrollToSelected() {
 function cardTap(i) {
   const it = layout(app.project).items[i];
   if (!it) return;
-  if (app.multi) {
-    app.multi.has(it.clip.id) ? app.multi.delete(it.clip.id) : app.multi.add(it.clip.id);
-    emit('project');
-    return;
-  }
+  if (app.multi) { document.dispatchEvent(new CustomEvent('cardlong', { detail: it.clip.id })); return; }
   const already = app.selected?.type === 'clip' && app.selected.id === it.clip.id;
   select('clip', it.clip.id);
   app.preview.seek(it.start + 0.01);
@@ -78,7 +74,7 @@ function cardTap(i) {
 }
 
 function attachDrag(card, index) {
-  let timer = null, dragging = false, ghost = null, mark = null, startX = 0, startY = 0, moved = false, dropIndex = index;
+  let timer = null, armed = false, touching = false, dragging = false, ghost = null, mark = null, startX = 0, startY = 0, moved = false, dropIndex = index;
   const box = () => $('#storyboard');
 
   const begin = (x, y) => {
@@ -121,23 +117,27 @@ function attachDrag(card, index) {
         edit('ترتيب', (p) => moveClip(p, index, to));
         app.preview.invalidate();
       } else emit('project');
-    } else if (!moved && commitMove) cardTap(index);
+    } else if (armed && !moved && commitMove) document.dispatchEvent(new CustomEvent('cardlong', { detail: card.dataset.id }));
+    else if (!moved && commitMove) cardTap(index);
+    armed = false;
   };
 
   // اللمس
   card.addEventListener('touchstart', (e) => {
     const t = e.touches[0];
-    startX = t.clientX; startY = t.clientY; moved = false;
-    timer = setTimeout(() => begin(startX, startY), 320);
+    startX = t.clientX; startY = t.clientY; moved = false; armed = false; touching = true;
+    // ضغط مطوّل بلا حركة = تحديد متعدد، وضغط مطوّل ثم سحب = نقل
+    timer = setTimeout(() => { armed = true; navigator.vibrate?.(15); }, 450);
   }, { passive: true });
   card.addEventListener('touchmove', (e) => {
     const t = e.touches[0];
     if (dragging) { e.preventDefault(); moveTo(t.clientX, t.clientY); return; }
-    if (Math.abs(t.clientX - startX) > 8 || Math.abs(t.clientY - startY) > 8) { moved = true; clearTimeout(timer); }
+    if (armed && !app.multi && (Math.abs(t.clientX - startX) > 8 || Math.abs(t.clientY - startY) > 8)) { e.preventDefault(); begin(t.clientX, t.clientY); return; }
+    if (!armed && (Math.abs(t.clientX - startX) > 8 || Math.abs(t.clientY - startY) > 8)) { moved = true; clearTimeout(timer); }
   }, { passive: false });
-  card.addEventListener('touchend', (e) => { e.preventDefault(); end(true); });
+  card.addEventListener('touchend', (e) => { e.preventDefault(); end(true); setTimeout(() => { touching = false; }, 400); });
   card.addEventListener('touchcancel', () => end(false));
-  card.addEventListener('contextmenu', (e) => e.preventDefault());
+  card.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!touching) document.dispatchEvent(new CustomEvent('cardlong', { detail: card.dataset.id })); });
 
   // الفأرة
   card.addEventListener('mousedown', (e) => {

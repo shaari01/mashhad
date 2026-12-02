@@ -1,7 +1,7 @@
 // المرحلة 4: الملصقات، وفيديو فوق فيديو، والمؤثرات الصوتية، والتجميد، والتسجيل، والوارد من البرامج الأخرى
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, openApp, chooseFiles, proj, saveExport, ffprobe, waitFor, meanVolume , tool, setSlider } from './helpers.mjs';
+import { startServer, openApp, chooseFiles, proj, saveExport, ffprobe, waitFor, meanVolume , tool, setSlider } from '../helpers.mjs';
 
 test('المرحلة 4: ملصقات وطبقات ومؤثرات وتجميد', { timeout: 240000 }, async () => {
   const srv = await startServer(4178);

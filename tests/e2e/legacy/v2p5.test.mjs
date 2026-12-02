@@ -1,7 +1,7 @@
 // الإصدار 2، المرحلة 5: واجهة اللابتوب الكاملة وواجهة التابلت الكاملة
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, openApp, chromium, chooseFiles, proj, waitFor, tool } from './helpers.mjs';
+import { startServer, openApp, chromium, chooseFiles, proj, waitFor, tool } from '../helpers.mjs';
 
 test('واجهة اللابتوب: القائمة، والمكتبة، والخصائص الرقمية، والتاريخ، والزر الأيمن، والاختصارات', { timeout: 300000 }, async () => {
   const srv = await startServer(4195);

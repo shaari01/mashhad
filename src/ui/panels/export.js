@@ -44,7 +44,7 @@ export async function openExport() {
   }
   const resSeg = seg([[720, '720p'], [1080, '1080p'], ...(can4k ? [[2160, '4K']] : [])], st.short, (v) => { st.short = +v; upd(); });
   const fpsSeg = seg([[30, '30'], [60, '60']], st.fps, (v) => { st.fps = +v; upd(); });
-  body.append(h('p.hint', {}, 'مقاسات جاهزة للمنصات:'), chips,
+  body.append(
     h('div.row', {}, h('label', {}, 'الدقة'), resSeg),
     h('div.row', {}, h('label', {}, 'الإطارات/ث'), fpsSeg), sizeInfo);
   upd();

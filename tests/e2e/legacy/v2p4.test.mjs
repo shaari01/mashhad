@@ -1,7 +1,7 @@
 // الإصدار 2، المرحلة 4: مكتبة التأثيرات الواقعية و«تأثيراتي»
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, openApp, chooseFiles, proj, waitFor, tool } from './helpers.mjs';
+import { startServer, openApp, chooseFiles, proj, waitFor, tool } from '../helpers.mjs';
 
 test('مكتبة التأثيرات وتأثيراتي', { timeout: 240000 }, async () => {
   const srv = await startServer(4194);

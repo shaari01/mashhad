@@ -2,6 +2,7 @@
 // الساعة الرئيسية هي ساعة الصوت، فيبقى الصوت والصورة متزامنين.
 import { layout, activeAt, sourceTime, speedAt, clamp } from '../core/timeline.js';
 import { drawFrame } from './render.js';
+import { textStill } from './text.js';
 import { scheduleMix } from './audio.js';
 import * as lib from '../media/library.js';
 import { overlayFrameSpecs, drawOverlays } from './overlays.js';
@@ -218,7 +219,8 @@ export class Preview {
     if (this.playing) this.prewarm(lay, t);
     if (!ok && !this.playing) return; // ننتظر اكتمال البحث في الفيديو
     const { width: W, height: H } = this.canvas;
-    drawFrame(this.ctx, W, H, p, lay, t, frames, lib.assetMap?.() || null, ovFrames, true);
+    textStill.on = true;
+    try { drawFrame(this.ctx, W, H, p, lay, t, frames, lib.assetMap?.() || null, ovFrames, true); } finally { textStill.on = false; }
     if (!lay.items.length) {
       this.ctx.fillStyle = '#15171c';
       this.ctx.fillRect(0, 0, W, H);

@@ -111,8 +111,12 @@ export function drawClip(ctx, W, H, project, item, localT, frame, assets) {
   s *= et.s;
   cx += et.dx * W;
   cy += et.dy * H;
+  // «تأطير»: المقطع داخل الإطار الثابت يُكبَّر ويُزاح ويُدار، وما يخرج عن الإطار يُقص
+  const fr = clip.framing;
+  if (fr) { s *= fr.s || 1; cx += (fr.x || 0) * W; cy += (fr.y || 0) * H; }
   ctx.save();
   if (et.rot) { ctx.translate(W / 2, H / 2); ctx.rotate(et.rot); ctx.translate(-W / 2, -H / 2); }
+  if (fr?.r) { ctx.translate(cx, cy); ctx.rotate((fr.r * Math.PI) / 180); ctx.translate(-cx, -cy); }
   ctx.beginPath();
   ctx.rect(0, 0, W, H);
   ctx.clip();

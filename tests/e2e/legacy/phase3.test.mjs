@@ -1,7 +1,7 @@
 // المرحلة 3: كلمات الأغاني بالنقر، والكاراوكي، وعلامات الإيقاع
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, openApp, chooseFiles, proj, saveExport, ffprobe, waitFor, canvasStats , tool, setSlider } from './helpers.mjs';
+import { startServer, openApp, chooseFiles, proj, saveExport, ffprobe, waitFor, canvasStats , tool, setSlider } from '../helpers.mjs';
 
 test('المرحلة 3: كلمات بالنقر وكاراوكي وإيقاع', { timeout: 240000 }, async () => {
   const srv = await startServer(4176);

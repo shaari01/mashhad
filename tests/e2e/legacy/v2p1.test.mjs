@@ -1,7 +1,7 @@
 // الإصدار 2، المرحلة 1: الشاشة الأم، وواجهة الجوال مثل VivaVideo، وصفحة العزل، والتكيّف مع التابلت واللابتوب
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, chromium, chooseFiles, proj, waitFor, tool } from './helpers.mjs';
+import { startServer, chromium, chooseFiles, proj, waitFor, tool } from '../helpers.mjs';
 
 const SIZES = [['جوال', 360, 800, true, 'mobile'], ['تابلت', 800, 1280, true, 'tablet'], ['لابتوب', 1366, 768, false, 'laptop']];
 

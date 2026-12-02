@@ -7,25 +7,23 @@ import { addClips } from './core/edits.js';
 import { Preview } from './engine/preview.js';
 import { outputSize } from './engine/render.js';
 import * as lib from './media/library.js';
-import { $, h, toast, refreshSheet, closeSheet, okSheet, cancelSheet, sheetId, modal, setSheetHooks } from './ui/dom.js';
+import { $, toast, refreshSheet, okSheet, cancelSheet, sheetId, setSheetHooks } from './ui/dom.js';
 import { hydrateIcons } from './ui/icons.js';
 import { renderStoryboard, setStoryboardHooks, scrollToSelected } from './ui/storyboard.js';
 import { renderTracks, setTrackHooks, updateHeads } from './ui/tracks.js';
-import { renderToolbar, toolTab, allTools, setTab } from './ui/tools.js';
-import { openTrim, doSplit, doDelete, doDuplicate } from './ui/panels/clip.js';
+import { renderToolbar, toolTab, setTab, runTool, currentTab } from './ui/tools.js';
+import { openTrim } from './ui/panels/clip.js';
 import { openAudioPanel } from './ui/panels/music.js';
 import { openExport } from './ui/panels/export.js';
 import { openSettings } from './ui/panels/projects.js';
 import { installShell, setShellHooks, showHome, openEditor, applyUI } from './ui/shell.js';
-import { openGuide } from './ui/panels/guide.js';
-import { openFxPanel } from './ui/panels/fx.js';
-import { openTextPanel, addText } from './ui/panels/text.js';
-import { openStickerPanel, openPipPanel } from './ui/panels/stickers.js';
 import { installFeatures, setMode } from './features.js';
 import { installDesk, setDeskHooks, contextMenu, handleKey, deskStart } from './ui/desk.js';
 import { setTimelineHooks } from './ui/timeline.js';
 import { addAudioItem } from './ui/panels/music.js';
-import { clone, uid } from './core/project.js';
+import { installKModel, deleteSel, duplicateSel, showContext } from './ui/kmodel.js';
+import { paint as paintLane } from './ui/lane.js';
+import { isoOpen, cancelIso } from './ui/cmd.js';
 import { loadUserFonts } from './media/userfonts.js';
 
 // ———— إضافة الوسائط ————
@@ -90,25 +88,13 @@ app.preview.onTime((t, playing) => {
   document.dispatchEvent(new CustomEvent('playhead', { detail: t }));
 });
 
-// ———— الأزرار العلوية ————
-$('#btn-play').onclick = () => app.preview.toggle();
-$('#btn-undo').onclick = () => { const l = undo(); if (l != null) toast('تراجع: ' + (l || '')); };
-$('#btn-redo').onclick = () => { const l = redo(); if (l != null) toast('إعادة: ' + (l || '')); };
-$('#btn-export').onclick = () => openExport();
+// ———— أزرار ثابتة ————
 $('#btn-empty-add').onclick = () => addMedia();
-$('#btn-fullscreen').onclick = () => {
-  document.body.classList.toggle('fs');
-  if (document.body.classList.contains('fs')) document.documentElement.requestFullscreen?.().catch(() => {});
-  else if (document.fullscreenElement) document.exitFullscreen?.();
-};
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) document.body.classList.remove('fs'); });
 $('#sheet-close').onclick = () => okSheet();
 $('#sheet-cancel').onclick = () => cancelSheet(true);
 setSheetHooks({ mark: markPoint, rollback: rollbackTo, changed: changedSince });
 $('#modal-close').onclick = () => { $('#modal').classList.add('hidden'); };
 $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') $('#modal-close').click(); });
-const nameInput = $('#project-name');
-nameInput.addEventListener('change', () => edit('الاسم', (p) => { p.name = nameInput.value.trim() || 'بلا اسم'; }));
 
 setStoryboardHooks({ onAdd: () => addMedia(), onOpen: () => openTrim(), onDelete: (id) => { select('clip', id); doDelete(); } });
 setTrackHooks({ openAudio: (a, kind) => openAudioPanel(a, kind) });
@@ -122,46 +108,23 @@ function renderAll() {
   $('#total').textContent = fmtTime(layout(app.project).duration, true);
   $('#btn-undo').disabled = !app.history.canUndo;
   $('#btn-redo').disabled = !app.history.canRedo;
-  if (document.activeElement !== nameInput) nameInput.value = app.project.name;
+  paintLane();
   fitCanvas();
 }
 on((what) => {
   if (what === 'live') { $('#total').textContent = fmtTime(layout(app.project).duration, true); renderTracks(); return; }
   renderAll();
   if (what === 'project' && sheetId()) refreshSheet();
-  if (what === 'select') { renderToolbar(sheetId()); if (sheetId() && sheetId() !== 'lyrics' && sheetId() !== 'beats' && sheetId() !== 'mic') refreshSheet(); }
+  if (what === 'select' && sheetId() && !['lyrics', 'beats', 'mic', 'captions', 'library', 'export', 'settings'].includes(sheetId())) refreshSheet();
 });
-document.addEventListener('sheet', (e) => renderToolbar(e.detail));
 lib.onMediaChange(() => renderStoryboard());
 
 // ———— لوحة المفاتيح: Esc وEnter ثابتان، وبقية الاختصارات من keys.js وتُغيَّر من «اختصارات لوحة المفاتيح» ————
-const runTool = (id) => allTools().find((t) => t.id === id)?.run();
-function deleteSel() {
-  const s = app.selected;
-  if (s && ['text', 'overlay', 'audio'].includes(s.type)) {
-    const key = { text: 'texts', overlay: 'overlays', audio: 'audio' }[s.type];
-    edit('حذف', (p) => { p[key] = p[key].filter((x) => x.id !== s.id); });
-    select(null);
-    if (sheetId()) closeSheet();
-    return toast('حُذف (يمكنك التراجع)');
-  }
-  doDelete();
-}
-function duplicateSel() {
-  const s = app.selected;
-  if (s && ['text', 'overlay'].includes(s.type)) {
-    const key = s.type === 'text' ? 'texts' : 'overlays';
-    const n = edit('تكرار', (p) => { const o = p[key].find((x) => x.id === s.id); if (!o) return null; const c = clone(o); c.id = uid(s.type === 'text' ? 'txt' : 'ov'); c.x = Math.min(1, (c.x ?? 0.5) + 0.04); c.y = Math.min(1, (c.y ?? 0.5) + 0.04); p[key].push(c); return c; });
-    if (n) select(s.type, n.id);
-    return;
-  }
-  doDuplicate();
-}
 document.addEventListener('keydown', (e) => {
   if (e.target.matches('input, textarea, select, [contenteditable]') && e.target.type !== 'range') return;
   if (document.body.classList.contains('at-home')) return;
   const k = e.key.toLowerCase();
-  if (k === 'escape') return cancelSheet(true);
+  if (k === 'escape') return sheetId() ? cancelSheet(true) : isoOpen() ? cancelIso() : undefined;
   if (k === 'enter' && sheetId() && !e.target.matches('textarea, button')) return okSheet();
   if (!$('#modal').classList.contains('hidden')) return;
   handleKey(e);
@@ -175,34 +138,30 @@ window.addEventListener('pagehide', () => saveNow().catch(() => {}));
 // ———— البدء ————
 (async () => {
   hydrateIcons();
-  installFeatures({ addMedia });
+  window.__addMedia = (...a) => addMedia(...a);
+  installFeatures();
   await loadSettings();
   // استوديو التأثيرات (صفحة أخرى) يرسل إشعارًا حين يحفظ تأثيرًا، فيظهر فورًا في «تأثيراتي»
-  try { new BroadcastChannel('mashhad').onmessage = async (e) => { if (e.data === 'userfx') { await loadSettings(); if (sheetId() === 'effects') refreshSheet(); toast('وصل تأثير جديد من الاستوديو إلى «تأثيراتي»'); } }; } catch (e) {}
-  setShellHooks({
-    addMedia,
-    openSettings,
-    openGuide,
-    openText: (o, add) => { if (add) select(null); openTextPanel(); },
-    openOverlay: (o, add) => { const fx = o && (o.kind === 'fx' || o.fx); if (add) { select(null); return fx ? openFxPanel() : openStickerPanel(); } (fx ? openFxPanel : ['video', 'image', 'anim'].includes(o?.kind) && o.border ? openPipPanel : openStickerPanel)(); },
-  });
+  try { new BroadcastChannel('mashhad').onmessage = async (e) => { if (e.data === 'userfx') { await loadSettings(); toast('وصل تأثير جديد من الاستوديو إلى «تأثيراتي»'); } }; } catch (e) {}
+  setShellHooks({ addMedia, openSettings });
   installShell();
+  installKModel();
   setDeskHooks({
     addMedia: () => addMedia(),
-    openExport, openSettings, openGuide,
-    openClip: () => openTrim(),
-    openText: () => openTextPanel(),
-    openOverlay: (o) => (o && (o.kind === 'fx' || o.fx) ? openFxPanel : ['video', 'image', 'anim'].includes(o?.kind) && o.border ? openPipPanel : openStickerPanel)(),
-    openAudio: (a) => openAudioPanel(a, a.kind || 'music'),
+    openExport, openSettings, openGuide: () => window.open('./guide/دليل-مشهد.pdf', '_blank'),
+    openClip: () => { setTab('clip'); runTool('trim'); },
+    openText: (o) => { setTab('text'); if (o) select('text', o.id); runTool('font'); },
+    openOverlay: (o) => { if (o) select('overlay', o.id); },
+    openAudio: (a) => { setTab('music'); if (a) select('audio', a.id); runTool('alevel'); },
     addAudio: (rec) => { addAudioItem(rec, 'music', app.preview.time); },
     deleteSel, duplicate: duplicateSel, setMode,
     setUI: async (v) => { app.settings.ui = v; await saveSettings(); applyUI(); },
   });
   setTimelineHooks({
-    context: (e, type, obj) => contextMenu(e, type, obj),
+    context: (e, type, obj) => { if (obj) select(type, obj.id); showContext(e.clientX, e.clientY); },
     addLane: (lane) => {
       const go = (tab, tool, clear = true) => { setTab(tab); if (clear) select(null); runTool(tool); };
-      ({ video: () => addMedia(), music: () => go('music', 'music', false), sfx: () => go('music', 'sfx', false), voice: () => go('music', 'voice', false), text: () => go('text', 'text'), sticker: () => go('stickers', 'sticker'), fx: () => go('effects', 'effects') })[lane]?.();
+      ({ video: () => addMedia(), music: () => go('music', 'music', false), sfx: () => go('music', 'sfx', false), voice: () => go('music', 'mic', false), text: () => go('text', 'write'), sticker: () => go('stickers', 'sticker'), fx: () => go('effects', 'fx_real') })[lane]?.();
     },
   });
   installDesk();

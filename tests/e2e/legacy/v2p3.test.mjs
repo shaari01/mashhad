@@ -1,7 +1,7 @@
 // الإصدار 2، المرحلة 3: الملصقات الكرتونية والمتحركة، وحركات دخول الملصق وخروجه
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, openApp, chooseFiles, proj, waitFor, tool } from './helpers.mjs';
+import { startServer, openApp, chooseFiles, proj, waitFor, tool } from '../helpers.mjs';
 
 test('ملصقات كرتونية ومتحركة', { timeout: 200000 }, async () => {
   const srv = await startServer(4193);

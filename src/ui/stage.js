@@ -6,7 +6,7 @@ import { $ } from './dom.js';
 const providers = []; // {type, boxes: () => Map(id->box), get: id => obj, onSelect}
 export function registerDraggable(p) { providers.push(p); }
 
-registerDraggable({ type: 'text', boxes: () => hitBoxes, get: (id) => app.project.texts.find((t) => t.id === id), sizeKey: 'size' });
+registerDraggable({ type: 'text', boxes: () => hitBoxes, get: (id) => app.project.texts.find((t) => t.id === id), sizeKey: 'size', rotKey: 'rotation' });
 
 function hit(nx, ny) {
   // الأحدث فوق، والمحدد أولًا
@@ -37,11 +37,14 @@ export function installStage({ onOpen } = {}) {
     const r = cv.getBoundingClientRect();
     const nx = (e.clientX - r.left) / r.width, ny = (e.clientY - r.top) / r.height;
     if (pickFn) { e.preventDefault(); pickFn(Math.max(0, Math.min(1, nx)), Math.max(0, Math.min(1, ny))); return; }
+    if (window.__framing) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 2 && drag) { // تكبير بإصبعين
       const [a, b] = [...pointers.values()];
       drag.pinch0 = Math.hypot(a.x - b.x, a.y - b.y);
       drag.size0 = drag.obj[drag.p.sizeKey];
+      drag.ang0 = Math.atan2(b.y - a.y, b.x - a.x);
+      drag.rot0 = drag.obj[drag.p.rotKey] || 0;
       return;
     }
     const hh = hit(nx, ny);
@@ -63,6 +66,13 @@ export function installStage({ onOpen } = {}) {
       const [a, b] = [...pointers.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
       drag.obj[drag.p.sizeKey] = Math.max(0.02, Math.min(1.5, drag.size0 * (d / drag.pinch0)));
+      // إصبعان على العنصر: تحجيم وتدوير معًا
+      if (drag.p.rotKey) {
+        let r = drag.rot0 + ((Math.atan2(b.y - a.y, b.x - a.x) - drag.ang0) * 180) / Math.PI;
+        r = ((r + 180) % 360 + 360) % 360 - 180;
+        if (Math.abs(r) < 3) r = 0;
+        drag.obj[drag.p.rotKey] = Math.round(r);
+      }
       drag.moved = true;
       live();
       return;

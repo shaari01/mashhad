@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { startServer, openApp, ROOT } from './helpers.mjs';
+import { startServer, openApp, ROOT } from '../helpers.mjs';
 
 test('دليل الأدوات: كل تبويب وأدواته بالأيقونة والوصف والاختصار، والبحث، وتنزيل PDF وDOCX', { timeout: 120000 }, async () => {
   for (const f of ['دليل-مشهد.pdf', 'دليل-مشهد.docx']) assert.ok(existsSync(path.join(ROOT, f)) && statSync(path.join(ROOT, f)).size > 20000, f + ' في المستودع');

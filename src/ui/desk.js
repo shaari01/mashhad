@@ -432,7 +432,7 @@ function buildDom() {
   // زر طيّ اللوحة (التابلت)
   const pb = h('button.ib.tablet-only', { id: 'btn-panel', type: 'button', 'aria-label': 'لوحة الطبقات والخصائص', 'data-icon': 'layers', onclick: () => { prefs.sideClosed = !prefs.sideClosed; savePrefs(); applyPrefs(); pb.classList.toggle('on', !prefs.sideClosed); } });
   pb.classList.toggle('on', !prefs.sideClosed);
-  $('#btn-help').before(pb);
+  $('#btn-mode').before(pb);
   hydrateIcons(appEl);
   installResizers();
 }

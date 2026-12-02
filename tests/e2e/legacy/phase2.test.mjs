@@ -1,7 +1,7 @@
 // المرحلة 2: النص العربي، والانتقالات، والسرعة، والمقاسات
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, openApp, chooseFiles, proj, saveExport, ffprobe, waitFor, frameColor , tool, setSlider } from './helpers.mjs';
+import { startServer, openApp, chooseFiles, proj, saveExport, ffprobe, waitFor, frameColor , tool, setSlider } from '../helpers.mjs';
 
 test('المرحلة 2: نص عربي وانتقالات وسرعة ومقاسات', { timeout: 240000 }, async () => {
   const srv = await startServer(4175);

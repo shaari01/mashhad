@@ -1,7 +1,7 @@
 // المرحلة 1: البطاقات، والإضافة، والقص والتقسيم، والموسيقى، وتصدير MP4، والحفظ، والعمل بلا إنترنت
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, openApp, chooseFiles, proj, canvasStats, saveExport, ffprobe, waitFor, meanVolume , tool, setSlider } from './helpers.mjs';
+import { startServer, openApp, chooseFiles, proj, canvasStats, saveExport, ffprobe, waitFor, meanVolume , tool, setSlider } from '../helpers.mjs';
 
 test('المرحلة 1 كاملة في متصفح جوال', { timeout: 240000 }, async () => {
   const srv = await startServer(4173);

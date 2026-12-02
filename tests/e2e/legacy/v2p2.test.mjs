@@ -1,7 +1,7 @@
 // الإصدار 2، المرحلة 2: حركات دخول النص وخروجه وأثناء ظهوره كما في ملف مشهد، وخطوط كلمة
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, openApp, chooseFiles, proj, waitFor, tool } from './helpers.mjs';
+import { startServer, openApp, chooseFiles, proj, waitFor, tool } from '../helpers.mjs';
 
 test('حركات النص: دخول وخروج وأثناء الظهور', { timeout: 200000 }, async () => {
   const srv = await startServer(4192);

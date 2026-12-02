@@ -1,77 +1,59 @@
-// التبويبات الرئيسية بأسلوب VivaVideo (ملف مشهد، القسم 3)، وفوقها شريط أدوات التبويب المختار.
-// كل أداة: أيقونة صغيرة واسم قصير، وتلميح بسطر واحد عند الضغط المطوّل (لمس) أو مرور الفأرة.
-import { h, $, toast } from './dom.js';
+// التبويبات السفلية وصف أدوات التبويب (التصحيحات الموحّدة §2 و§6): أيقونات فقط بلا كلمات،
+// والاسم بكلمة واحدة عند الضغط المطوّل. الأداة تفتح صفحة العزل بأوامرها، أو تنفّذ أمرها مباشرة.
+import { h, $ } from './dom.js';
 import { icon } from './icons.js';
+import { withName, openIso } from './cmd.js';
+import { TABS, TOOLS, toolsOf } from './catalog.js';
 
-export const TABS = [
-  { id: 'clip', icon: 'scissors', label: 'تحرير المقطع', desc: 'قص المقاطع وتقسيمها وسرعتها وانتقالاتها' },
-  { id: 'music', icon: 'music', label: 'موسيقى', desc: 'الموسيقى والصوت والمؤثرات الصوتية والإيقاع' },
-  { id: 'text', icon: 'tletter', label: 'نص', desc: 'الكتابة وحركاتها وكلمات الأغاني والترجمة' },
-  { id: 'stickers', icon: 'sticker2', label: 'ملصقات', desc: 'الملصقات والصور المتحركة والصورة فوق الفيديو' },
-  { id: 'effects', icon: 'star', label: 'تأثيرات', desc: 'المؤثرات المرئية والفلاتر' },
-  { id: 'themes', icon: 'palette', label: 'الثيمات', desc: 'قوالب جاهزة، وحفظ مشروعك كثيم' },
-];
-const OLD = { video: 'clip', image: 'clip', audio: 'music' };
-const tools = [];
+export { TABS };
+const OLD = { video: 'clip', image: 'clip', audio: 'music', themes: 'clip' };
 let tab = 'clip';
 try { tab = localStorage.getItem('mashhad.tab') || 'clip'; } catch {}
 tab = OLD[tab] || tab;
 if (!TABS.some((t) => t.id === tab)) tab = 'clip';
 
-export function registerTool(t) {
-  const i = tools.findIndex((x) => x.id === t.id);
-  if (i >= 0) tools[i] = t; else tools.push(t);
-  tools.sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
-}
-export const allTools = () => tools.slice();
-export const toolTab = (id) => tools.find((t) => t.id === id)?.group;
+const listeners = new Set();
+export const onTab = (fn) => (listeners.add(fn), () => listeners.delete(fn));
+
+// للتوافق مع واجهة اللابتوب: كل أداة لها run ومجموعة
+export const allTools = () => TOOLS.map((t) => ({ ...t, group: t.tab, run: () => runTool(t) }));
+export const toolTab = (id) => TOOLS.find((t) => t.id === id)?.tab;
 export const currentTab = () => tab;
+export function registerTool() {}
+
+export function runTool(t) {
+  if (typeof t === 'string') t = TOOLS.find((x) => x.id === t);
+  if (!t) return;
+  if (t.tab && t.tab !== tab) setTab(t.tab);
+  if (t.act) return t.act();
+  if (t.need && !t.need()) return;
+  t.onOpen?.();
+  openIso(t);
+}
+
 export function setTab(id, render = true) {
   id = OLD[id] || id;
   if (!TABS.some((t) => t.id === id) || id === tab) return;
   tab = id;
   try { localStorage.setItem('mashhad.tab', id); } catch {}
+  for (const f of listeners) f(id);
   if (render) renderToolbar();
 }
 
-// تلميح: الضغط المطوّل باللمس يعرض وصف الأداة ولا يشغّلها، والفأرة تعرضه عند المرور (title)
-export function withTip(el, text, run) {
-  el.title = text;
-  let timer = 0, long = false;
-  el.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse') return;
-    long = false;
-    timer = setTimeout(() => { long = true; toast(text, 2600); navigator.vibrate?.(10); }, 500);
-  });
-  const stop = () => clearTimeout(timer);
-  el.addEventListener('pointerup', stop);
-  el.addEventListener('pointercancel', stop);
-  el.addEventListener('pointerleave', stop);
-  el.addEventListener('contextmenu', (e) => e.preventDefault());
-  el.addEventListener('click', (e) => { if (long) { long = false; e.preventDefault(); return; } run(e); });
-  return el;
-}
-
-let lastActive = null;
-export function renderToolbar(activeId = lastActive) {
-  lastActive = activeId;
+export function renderToolbar() {
   const bar = $('#toolbar');
-  bar.innerHTML = '';
-  for (const t of tools) {
-    if (t.group !== tab || t.hidden?.()) continue;
-    const b = h('button.tool' + (activeId === t.id ? '.on' : ''), { type: 'button', 'data-tool': t.id, 'aria-label': t.label });
-    b.innerHTML = icon(t.icon, 22);
-    b.append(h('span', {}, t.label));
-    bar.append(withTip(b, t.desc || t.label, () => t.run()));
+  bar.replaceChildren();
+  for (const t of toolsOf(tab)) {
+    const b = h('button.ib2.tool', { type: 'button', 'data-tool': t.id, 'aria-label': t.label });
+    b.innerHTML = icon(t.icon, 20);
+    bar.append(withName(b, t.label, () => runTool(t)));
   }
   bar.scrollLeft = 0;
-  bar.scrollTop = 0;
   const tb = $('#tabs');
-  tb.innerHTML = '';
+  tb.replaceChildren();
   for (const g of TABS) {
-    const b = h('button.tab' + (g.id === tab ? '.on' : ''), { type: 'button', 'data-tab': g.id, 'aria-label': g.label, 'aria-pressed': g.id === tab ? 'true' : 'false' });
-    b.innerHTML = icon(g.icon, 22);
-    b.append(h('span', {}, g.label));
-    tb.append(withTip(b, g.desc, () => setTab(g.id)));
+    const b = h('button.ib2.tab' + (g.id === tab ? '.on' : ''), { type: 'button', 'data-tab': g.id, 'aria-label': g.label, 'aria-pressed': g.id === tab ? 'true' : 'false' });
+    b.innerHTML = icon(g.icon, 20);
+    tb.append(withName(b, g.label, () => setTab(g.id)));
   }
 }

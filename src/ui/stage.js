@@ -1,5 +1,6 @@
 // السحب على المعاينة: تحريك النصوص والملصقات بالإصبع أو الفأرة، وتكبيرها بإصبعين أو بعجلة الفأرة.
-import { app, select, live, commit, findSelected } from '../app.js';
+import { app, select, live, commit, edit, findSelected } from '../app.js';
+import { icon } from './icons.js';
 import { hitBoxes } from '../engine/text.js';
 import { $ } from './dom.js';
 
@@ -109,11 +110,13 @@ export function installStage({ onOpen } = {}) {
     clearTimeout(cv._wt); cv._wt = setTimeout(() => commit('تكبير'), 400);
   }, { passive: false });
 
-  // إطار حول العنصر المحدد
+  const hd = installHandles(cv);
+  // إطار حول العنصر المحدد، ومقابضه: ✕ حذف، ✎ كتابة، ↔ تكبير وتدوير بإصبع واحد
   app.preview.extraDraw = (ctx, W, H) => {
     const s = app.selected;
     const p = providers.find((x) => x.type === s?.type);
     const b = p?.boxes().get(s.id);
+    hd.place(b && !window.__framing ? b : null, p, s);
     if (!b) return;
     ctx.save();
     ctx.strokeStyle = '#F7A55C';
@@ -121,5 +124,69 @@ export function installStage({ onOpen } = {}) {
     ctx.setLineDash([8, 6]);
     ctx.strokeRect(b.x * W, b.y * H, b.w * W, b.h * H);
     ctx.restore();
+  };
+}
+
+// مقابض العنصر المحدد على المعاينة (مثل فيفافيديو)
+function installHandles(cv) {
+  const ov = $('#stage-overlay');
+  const mk = (cls, ic, label) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'sh ' + cls; b.setAttribute('aria-label', label); b.dataset.testid = cls;
+    b.innerHTML = icon(ic, 14);
+    b.addEventListener('pointerdown', (e) => e.stopPropagation());
+    ov.append(b);
+    return b;
+  };
+  const x = mk('sh-x', 'close', 'حذف');
+  const ed = mk('sh-ed', 'text', 'كتابة');
+  const rs = mk('sh-rs', 'transform', 'تكبير');
+  let cur = null;
+  const hide = () => { for (const b of [x, ed, rs]) b.style.display = 'none'; };
+  hide();
+  x.onclick = () => {
+    const s = app.selected; if (!s) return;
+    const key = s.type === 'text' ? 'texts' : 'overlays';
+    edit('حذف', (pr) => { pr[key] = pr[key].filter((o) => o.id !== s.id); });
+    select(null);
+  };
+  ed.onclick = () => { const o = findSelected(); if (!o) return; if (app.selected.type === 'text') window.__textWin?.(o); else window.__bubbleWin?.(o); };
+  rs.addEventListener('pointerdown', (e) => {
+    const o = findSelected();
+    if (!o || !cur || o.locked) return;
+    e.preventDefault();
+    rs.setPointerCapture(e.pointerId);
+    const r = cv.getBoundingClientRect();
+    const b = cur.b;
+    const cx = r.left + (b.x + b.w / 2) * r.width, cy = r.top + (b.y + b.h / 2) * r.height;
+    const d0 = Math.hypot(e.clientX - cx, e.clientY - cy) || 1, a0 = Math.atan2(e.clientY - cy, e.clientX - cx);
+    const s0 = o[cur.p.sizeKey], r0 = o[cur.p.rotKey] || 0, p = cur.p;
+    const mv = (ev) => {
+      const d = Math.hypot(ev.clientX - cx, ev.clientY - cy);
+      o[p.sizeKey] = Math.max(0.02, Math.min(1.5, s0 * d / d0));
+      if (p.rotKey) {
+        let rr = r0 + ((Math.atan2(ev.clientY - cy, ev.clientX - cx) - a0) * 180) / Math.PI;
+        rr = ((rr + 180) % 360 + 360) % 360 - 180;
+        if (Math.abs(rr) < 3) rr = 0;
+        o[p.rotKey] = Math.round(rr);
+      }
+      live();
+    };
+    const up = () => { rs.removeEventListener('pointermove', mv); rs.removeEventListener('pointerup', up); rs.removeEventListener('pointercancel', up); commit('تكبير'); };
+    rs.addEventListener('pointermove', mv);
+    rs.addEventListener('pointerup', up);
+    rs.addEventListener('pointercancel', up);
+  });
+  return {
+    place(b, p, s) {
+      cur = b ? { b, p } : null;
+      if (!b || app.preview.playing) return hide();
+      const L = cv.offsetLeft, T = cv.offsetTop, W = cv.offsetWidth, H = cv.offsetHeight;
+      const at = (el, nx, ny) => { el.style.display = 'grid'; el.style.left = L + nx * W + 'px'; el.style.top = T + ny * H + 'px'; };
+      at(x, b.x + b.w, b.y);
+      at(rs, b.x + b.w, b.y + b.h);
+      const o = findSelected();
+      if (s.type === 'text' || (o?.kind === 'shape' && ['bubble', 'think', 'burst'].includes(o.content))) at(ed, b.x, b.y); else ed.style.display = 'none';
+    },
   };
 }

@@ -88,6 +88,35 @@ test('نموذج كلمة: البيت، الأيقونات، التبويبات�
     assert.ok(opened >= 35, 'فُتحت صفحات عزل: ' + opened);
     console.log('iso pages', opened, 'max height', maxIso);
 
+    // 3ب) طلب 3 ديسمبر: مساحة العمل ثابتة، و«إضافة» ثم «إضافة/إنهاء» على شريط الزمن، والمقبضان
+    const hs = [];
+    for (const t of ['clip', 'text', 'stickers']) { await page.click(`#tabs [data-tab="${t}"]`); await page.waitForTimeout(150); hs.push(await K(page, () => Math.round(document.querySelector('#stage').getBoundingClientRect().height))); }
+    await K(page, () => window.__kmodel.runTool('font'));
+    hs.push(await K(page, () => Math.round(document.querySelector('#stage').getBoundingClientRect().height)));
+    await closeIso(page);
+    assert.equal(new Set(hs).size, 1, 'المعاينة بالحجم نفسه في كل تبويب وأداة: ' + hs);
+    await page.click('#tabs [data-tab="text"]');
+    await K(page, () => window.__app.preview.seek(0.5));
+    await page.click('[data-testid=lane-btn]');
+    await page.fill('[data-testid=textwin-input]', 'بالمقبضين');
+    await page.click('[data-testid=textwin-ok]');
+    assert.equal(await page.getAttribute('[data-testid=lane-btn]', 'data-mode'), 'start');
+    await page.click('[data-testid=lane-btn]');
+    assert.equal(await page.getAttribute('[data-testid=lane-btn]', 'data-mode'), 'end');
+    await page.waitForTimeout(1200);
+    await page.click('[data-testid=lane-btn]');
+    const tt = await K(page, () => window.__app.project.texts.find((t) => t.text === 'بالمقبضين'));
+    assert.ok(Math.abs(tt.start - 0.5) < 0.05 && tt.end - tt.start > 0.7, 'من المؤشر حتى «إنهاء»: ' + tt.start + '→' + tt.end);
+    const hb = await page.locator('[data-testid=lane-h-end]').boundingBox();
+    await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await page.mouse.down();
+    await page.mouse.move(hb.x + 60, hb.y + hb.height / 2, { steps: 4 }); await page.mouse.up();
+    const t2 = await K(page, () => window.__app.project.texts.find((t) => t.text === 'بالمقبضين'));
+    assert.ok(t2.end > tt.end + 1, 'المقبض يمد النهاية');
+    await page.waitForTimeout(400);
+    console.log('handles', JSON.stringify(await K(page, () => ({ sel: window.__app.selected, t: window.__app.preview.time, d: [...document.querySelectorAll('.sh')].map((b) => b.style.display) }))));
+    assert.ok(await page.isVisible('[data-testid=sh-x]') && await page.isVisible('[data-testid=sh-rs]') && await page.isVisible('[data-testid=sh-ed]'), 'مقابض النص على المعاينة');
+    await shot(page, 'lane-text');
+
     // 4) القائمة السياقية: ضغط مطوّل على المعاينة
     await page.click('#tabs [data-tab="clip"]');
     await K(page, () => { const st = document.querySelector('#stage'), r = st.getBoundingClientRect(); st.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 9, pointerType: 'touch', bubbles: true, clientX: r.left + 120, clientY: r.top + 200 })); });

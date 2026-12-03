@@ -11,7 +11,7 @@ import { ensureFont } from '../fonts.js';
 import { h, $, toast, modal, closeModal, sheetId, download } from './dom.js';
 import { icon, hydrateIcons } from './icons.js';
 import { ibtn, ctxMenu, closeCtx, isoOpen, isoTool, isoCmds, pickCmd, okIso, cancelIso, closeIso, refreshIso } from './cmd.js';
-import { setLane, paint as paintLane } from './lane.js';
+import { setLane, paint as paintLane, markPending } from './lane.js';
 import { currentTab, onTab, renderToolbar, runTool, setTab } from './tools.js';
 import { TABS, layerSets, selIn, isFx, typeOfTab, framingOf, playRange, ghostOff } from './catalog.js';
 import { fitView, zoomBy, uiMode, showHome, setShellHooks } from './shell.js';
@@ -95,8 +95,30 @@ function applyTab(tab = currentTab()) {
     },
     onLong: (it) => (app.multiSel ? toggleMulti(it.id) : enterMulti(type, it.id)),
     onTap: (it) => { if (tab === 'text') window.__textWin?.(it); },
+    add: () => {
+      if (tab === 'text') return openTextWin(null);
+      if (tab === 'stickers') return runTool('sticker');
+      if (tab === 'effects') return runTool(lastFx || 'fx_real');
+      if (tab === 'music') { const before = ids('music'); return Promise.resolve(runTool('music')).then(() => newOf('music', before)); }
+    },
   });
 }
+let lastFx = null;
+const ids = (tab) => new Set((layerSets[tab]?.() || []).map((x) => x.id));
+function newOf(tab, before) {
+  const nu = (layerSets[tab]?.() || []).filter((x) => !before.has(x.id));
+  if (nu.length) { const it = nu[nu.length - 1]; select(typeOfTab(tab), it.id); markPending(it.id); }
+}
+// كل عنصر جديد يُنشأ من أداة (ملصق، تأثير…) يصبح «معلّقًا»: «إضافة» تبدأ توقيته من المؤشر
+let isoBefore = null;
+document.addEventListener('iso', (e) => {
+  const tab = currentTab();
+  if (e.detail) { isoBefore = tab !== 'clip' ? { tab, ids: ids(tab) } : null; if (String(e.detail).startsWith('fx_')) lastFx = e.detail; return; }
+  const b = isoBefore;
+  isoBefore = null;
+  // بعد ✕ يُسترجع المشروع بعد الإغلاق مباشرة، فننتظر لحظة
+  if (b && b.tab === tab) setTimeout(() => newOf(tab, b.ids), 0);
+});
 
 // ———— التحديد المتعدد (§9): ضغط مطوّل على مصغّرة طبقة، ثم لمس طبقات أخرى ————
 export function enterMulti(type, id) {
@@ -240,6 +262,7 @@ function mainMenuItems() {
         { id: 'lock', icon: o.locked ? 'unlock' : 'lock', label: o.locked ? 'فتح' : 'قفل', run: () => edit('قفل', (p) => { const x = find(p); x.locked = !x.locked; }) });
       if (s.type !== 'audio') {
         const move = (d) => edit('ترتيب', (p) => { const a = p[key], i = a.findIndex((x) => x.id === o.id), j = d === 'top' ? a.length - 1 : d === 'bottom' ? 0 : i + d; if (i < 0 || j < 0 || j >= a.length || i === j) return; const [x] = a.splice(i, 1); a.splice(j, 0, x); });
+        items.push({ id: 'full', icon: 'expand', label: 'كامل', run: () => edit('طوال الفيديو', (p) => { const x = find(p); x.start = 0; x.end = layout(p).duration; }) });
         items.push({ id: 'up', icon: 'up', label: 'للأمام', run: () => move(1) }, { id: 'down', icon: 'down', label: 'للخلف', run: () => move(-1) }, { id: 'top', icon: 'totop', label: 'الأعلى', run: () => move('top') }, { id: 'bottom', icon: 'tobottom', label: 'الأسفل', run: () => move('bottom') });
       }
     }
@@ -400,6 +423,7 @@ export function openTextWin(target, { field = 'text', font = null, isNew = false
     closeTextWin();
     if (field === 'text' && !ta.value.trim()) { edit('حذف النص', (p) => { p.texts = p.texts.filter((x) => x.id !== t.id); }); select(null); return; }
     commit(isNew ? 'إضافة نص' : 'تعديل النص');
+    if (isNew && field === 'text') markPending(t.id);
   };
   const no = () => { closeTextWin(); if (isNew) { P().texts = P().texts.filter((x) => x.id !== t.id); select(null); live(); } rollbackTo(mark); emit('project'); };
   const el = h('div.textwin', { role: 'dialog', 'aria-label': 'النص', 'data-testid': 'textwin' }, ta,

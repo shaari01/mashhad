@@ -141,35 +141,6 @@ function stickerAnimDraw(kind) {
   };
 }
 
-// ———— تسجيل المدة مثل فيفافيديو: يبدأ التشغيل من بداية العنصر، ولمسة ثانية تحدد نهايته ————
-let rec = null;
-function recCmd(get) {
-  return {
-    id: 'rec', icon: rec ? 'stop' : 'record', label: rec ? 'إنهاء' : 'تسجيل', on: () => !!rec, keep: true,
-    run: () => {
-      const it = get();
-      if (!it) return;
-      if (rec) {
-        const r = rec; rec = null;
-        app.preview.pause();
-        r.end = Math.min(T() + 30, Math.max(r.start + 0.2, head()));
-        commit('توقيت');
-        return;
-      }
-      rec = it;
-      it.start = head() >= T() - 0.1 ? 0 : head();
-      it.end = Math.max(it.end, it.start + 1);
-      live();
-      app.preview.play();
-      const off = app.preview.onTime((t, playing) => {
-        if (rec !== it) return off?.();
-        if (!playing || t >= T() - 0.02) { rec = null; it.end = Math.max(it.start + 0.2, t); commit('توقيت'); off?.(); renderCmds(); return; }
-        if (it.end < t + 0.3) { it.end = t + 1; app.preview.dirty = true; }
-      });
-    },
-  };
-}
-
 // ———— المقاطع ————
 const clipT = () => targetClip();
 const itemOf = (id) => layout(P()).items.find((x) => x.clip.id === id);
@@ -420,15 +391,6 @@ export function playRange(a, b) {
   stopTimer = setTimeout(() => { if (app.preview.playing) app.preview.pause(); }, Math.max(300, (b - a) * 1000));
 }
 
-function timingCmds(get) {
-  return [
-    { id: 'in', icon: 'markin', label: 'بداية', run: () => { const o = get(); if (o) edit('بداية', () => { o.start = Math.max(0, Math.min(head(), o.end - 0.1)); }); } },
-    { id: 'out', icon: 'markout', label: 'نهاية', run: () => { const o = get(); if (o) edit('نهاية', () => { o.end = Math.max(o.start + 0.1, head()); }); } },
-    { id: 'full', icon: 'expand', label: 'كامل', run: () => { const o = get(); if (o) edit('طوال الفيديو', () => { o.start = 0; o.end = T(); }); } },
-    { id: 'try', icon: 'play', label: 'تجربة', run: () => { const o = get(); if (o) playRange(Math.max(0, o.start - 0.3), o.end + 0.2); }, keep: true },
-    recCmd(get),
-  ];
-}
 
 // ———— الموسيقى ————
 const auT = () => targetOf('music');
@@ -651,10 +613,6 @@ export const TOOLS = [
   { tab: 'text', id: 'tloop', icon: 'tloop', label: 'حركة', need: need('text'), iso: isoOf('text'), cmds: textCmds((t) => [
     { id: 'anim', icon: 'tloop', label: 'حركة', strip: textAnim(t, 'animLoop', LOOP, 'loop') },
   ]) },
-  { tab: 'text', id: 'ttime', icon: 'clock', label: 'توقيت', need: need('text'), iso: isoOf('text'), noAuto: true, cmds: textCmds((t) => [
-    ...timingCmds(() => selIn('text')),
-    (() => { const next = P().texts.filter((x) => x.id !== t.id && x.start >= t.start).sort((a, b) => a.start - b.start)[0]; return next ? { id: 'link', icon: 'link', label: 'ربط', run: act('ربط التوقيت', () => { next.start = t.end; if (next.end <= next.start) next.end = next.start + 1; }) } : null; })(),
-  ]) },
   { tab: 'text', id: 'lyrics', icon: 'lyrics', label: 'أغنية', act: () => openLyricsPanel() },
   { tab: 'text', id: 'captions', icon: 'captions', label: 'ترجمة', act: () => openCaptionsPanel() },
 
@@ -764,7 +722,6 @@ export const TOOLS = [
     laptop() ? { id: 'size', icon: 'size', label: 'حجم', slider: S(5, 120, 1, () => Math.round(o.size * 100), (v) => { o.size = v / 100; }, pct) } : null,
     laptop() ? { id: 'rot', icon: 'tilt', label: 'دوران', slider: S(-180, 180, 1, () => o.rot || 0, (v) => { o.rot = v; }, (v) => v + '°') } : null,
   ] : []; } },
-  { tab: 'stickers', id: 'stime', icon: 'clockst', label: 'توقيت', need: need('stickers'), iso: isoOf('stickers'), noAuto: true, cmds: () => timingCmds(() => selIn('stickers')) },
 
   // مؤثرات
   fxGroupTool('real', 'flame'),
@@ -816,7 +773,6 @@ export const TOOLS = [
     }) }) },
     o.kind === 'video' ? toggle('chroma', 'chroma', 'أخضر', () => !!o.chroma, (v) => { o.chroma = v ? { color: '#00d000', tol: 0.3, soft: 0.12 } : null; }) : null,
   ]; } },
-  { tab: 'effects', id: 'fxtime', icon: 'clockfx', label: 'توقيت', need: need('effects'), noAuto: true, cmds: () => timingCmds(() => selIn('effects')) },
 ];
 
 async function pickColorAt(nx, ny) {

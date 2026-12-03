@@ -643,3 +643,46 @@ body.ui-laptop #app { grid-template-rows: auto auto auto minmax(0, 1fr) auto aut
   grid-template-areas: "menu menu menu menu" "top top top top" "tools media ptabs side" "tools media stage side" "tools media transport side" "tools media iso side" "work work work work" "status status status status"; }
 .ib2.wide-only { display: none; }
 body.ui-wide .ib2.wide-only:not(.hidden) { display: grid; }
+
+/* ———— طلب 3 ديسمبر (فيديو فيفافيديو): مساحة عمل ثابتة، وشريط زمن بمقبضين، ومقابض على المعاينة ———— */
+/* الجوال: المعاينة بارتفاع ثابت لا يتغير مع أي أداة أو تبويب؛ ما تحتها يأخذ مساحة ثابتة */
+body.ui-mobile { --dock: 240px; }
+body.ui-mobile #app { grid-template-rows: auto calc(100dvh - var(--dock) - 42px - env(safe-area-inset-top, 0px)) auto auto auto auto minmax(0, 1fr) auto; }
+body.ui-mobile .topbar { height: calc(42px + env(safe-area-inset-top, 0px)); }
+
+.lane { display: none; position: relative; height: auto; overflow: visible; padding: 2px 0 0; }
+body.lane-on .lane { display: block; }
+.ln-top { display: flex; align-items: flex-start; gap: 0; }
+.ln-play { margin: 22px 2px 0 4px; color: var(--fg); }
+.ln-strip { position: relative; flex: 1; min-width: 0; height: calc(66px + var(--rows, 1) * 14px); }
+.ln-scroll { position: absolute; inset: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; touch-action: pan-x; }
+.ln-film { top: 16px; height: 44px; }
+.ln-cell { height: 44px; }
+.ln-range { position: absolute; top: 16px; height: 44px; background: color-mix(in srgb, var(--c) 45%, transparent); border-top: 3px solid var(--c); border-bottom: 3px solid var(--c); box-sizing: border-box; z-index: 2; touch-action: none; cursor: grab; }
+.ln-range.rec { background: color-mix(in srgb, var(--c) 70%, transparent); }
+.ln-range .ln-h { position: absolute; top: -5px; bottom: -5px; width: 22px; background: #fff; color: #000; font-weight: 800; font-size: 16px; display: grid; place-items: center; border-radius: 6px; touch-action: none; cursor: ew-resize; box-shadow: 0 0 0 1px #0006; }
+.ln-range .ln-h.start { left: -22px; right: auto; }
+.ln-range .ln-h.end { right: -22px; left: auto; }
+.ln-range.locked .ln-h, .ln-range.rec .ln-h { display: none; }
+.ln-rows { top: 64px; }
+.ln-bar { height: 10px; border-radius: 3px; border: 0; background: color-mix(in srgb, var(--c) 55%, transparent); font-size: 0; padding: 0; }
+.ln-bar .ln-lab, .ln-bar .ico, .ln-bar .ln-ic { display: none; }
+.ln-bar.sel { background: var(--c); outline: 1.5px solid #fff; }
+.ln-bar.pend { background: transparent; outline: 1.5px dashed var(--c); }
+.ln-bar::after { content: ''; position: absolute; inset: -6px 0; }
+.ln-head { top: 12px; bottom: auto; height: 52px; z-index: 4; }
+.ln-time { top: 0; font-size: 10.5px; }
+.ln-act { display: flex; justify-content: center; padding: 2px 0 4px; }
+.ln-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 18px; border-radius: 16px; border: 1.5px solid var(--c, var(--prog)); color: var(--c, var(--prog)); font-size: 14px; font-weight: 700; }
+.ln-btn .ico { width: 18px; height: 18px; }
+.ln-btn.go { background: var(--c, var(--prog)); color: #121212; }
+.ln-btn.rec { background: var(--bad); border-color: var(--bad); color: #fff; animation: lnpulse 1s ease-in-out infinite alternate; }
+@keyframes lnpulse { from { opacity: 1; } to { opacity: .75; } }
+
+/* مقابض العنصر المحدد على المعاينة */
+.sh { position: absolute; z-index: 5; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; display: none; place-items: center; background: #fff; color: #121212; box-shadow: 0 1px 4px #000a; touch-action: none; }
+.sh .ico { width: 14px; height: 14px; }
+.sh-x { background: #fff; }
+.sh-ed { background: var(--prog); color: #121212; }
+.sh-rs { cursor: nwse-resize; }
+.sh::after { content: ''; position: absolute; inset: -8px; }

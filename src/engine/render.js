@@ -130,7 +130,8 @@ export function drawClip(ctx, W, H, project, item, localT, frame, assets) {
 // رسم الإطار الكامل
 // frames: Map(clipId -> {img,w,h}) ، overlayFrames: Map(overlayId -> {img,w,h})
 // صفحة العزل (المعاينة فقط): الطبقة المختارة وحدها، وبقية التصميم خلفها بشفافية قابلة للتعديل
-export const iso = { on: false, type: null, id: null, alpha: 0.3 };
+// الباقي ظاهر كاملًا افتراضيًا: الأداة تعرض الفيديو كله بمقاطعه ونصوصه (طلب علي 3 ديسمبر)
+export const iso = { on: false, type: null, id: null, alpha: 1 };
 function withOnly(project, type, id, keep) {
   // نسخة سطحية تُبقي العنصر المعزول وحده (keep=true) أو تستبعده (keep=false)
   const f = (arr, t) => (arr || []).filter((x) => (type === t && x.id === id) === keep);

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#121212" />
+    <meta name="description" content="مشهد: برنامج مونتاج فيديو شخصي بالعربية يعمل بلا إنترنت" />
+    <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <title>مشهد</title>
+    <script type="module" crossorigin src="./assets/main-DiRY_UdR.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/dom-zzHzcbxo.js">
+    <link rel="modulepreload" crossorigin href="./assets/chroma-DlZv-Sqr.js">
+    <link rel="modulepreload" crossorigin href="./assets/app-BKbdX-Ye.js">
+    <link rel="modulepreload" crossorigin href="./assets/export-DT7ULYg0.js">
+    <link rel="stylesheet" crossorigin href="./assets/dom-SrF25Tm6.css">
+    <link rel="stylesheet" crossorigin href="./assets/chroma-DDzbHk6F.css">
+  <link rel="manifest" href="./manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="./registerSW.js"></script></head>
+  <body>
+    <section class="home hidden" id="home" aria-label="مشهد">
+      <div class="hm-head"><button class="ib2" id="home-close" type="button" aria-label="رجوع" data-icon="close"></button></div>
+      <nav class="hm-rows" id="home-rows"></nav>
+      <div class="home-grid" id="home-projects"></div>
+    </section>
+
+    <div id="app">
+      <header class="topbar" id="topbar">
+        <button class="ib2" id="btn-play" type="button" aria-label="معاينة" data-icon="play"></button>
+        <button class="ib2" id="btn-redo" type="button" aria-label="تقدّم" data-icon="redo"></button>
+        <button class="ib2" id="btn-undo" type="button" aria-label="تراجع" data-icon="undo"></button>
+        <button class="ib2" id="btn-zoom" type="button" aria-label="عدسة" data-icon="zoom"></button>
+        <button class="ib2" id="btn-replay" type="button" aria-label="إعادة" data-icon="replay"></button>
+        <button class="ib2 on" id="btn-select" type="button" aria-label="تحديد" data-icon="selbox"></button>
+        <div class="tabs-slot" id="tabs-slot"></div>
+        <button class="ib2 wide-only" id="btn-mode" type="button" aria-label="الخط الزمني" data-icon="timeline"></button>
+        <button class="ib2 wide-only hidden" id="btn-fullscreen" type="button" aria-label="ملء الشاشة" data-icon="expand"></button>
+        <span class="tb-sp"></span>
+        <button class="ib2 iso-only" id="iso-ok" type="button" aria-label="اعتماد" data-icon="check"></button>
+        <button class="ib2 iso-only" id="iso-x" type="button" aria-label="تجاهل" data-icon="close"></button>
+        <button class="ib2 home-btn" id="btn-home" type="button" aria-label="البيت" data-icon="home"></button>
+      </header>
+
+      <div class="stage" id="stage">
+        <canvas id="preview" width="360" height="640" aria-label="معاينة الفيديو"></canvas>
+        <div class="stage-overlay" id="stage-overlay"></div>
+        <div class="zoom-badge hidden" id="zoom-badge"></div>
+        <div class="empty-hint" id="empty-hint">
+          <button class="big-add" id="btn-empty-add" type="button" aria-label="إضافة"><span data-icon="plus"></span></button>
+        </div>
+      </div>
+      <div class="transport" id="transport">
+        <span class="time" id="time">0:00</span>
+        <input type="range" id="scrub" min="0" max="1000" value="0" step="1" aria-label="موضع التشغيل" />
+        <span class="time dim" id="total">0:00</span>
+      </div>
+
+      <section class="iso hidden" id="iso" aria-label="أوامر الأداة"></section>
+
+      <nav class="toolbar" id="toolbar" aria-label="أدوات التبويب"></nav>
+
+      <section class="workspace" id="workspace">
+        <div class="storyboard" id="storyboard" role="list" aria-label="المقاطع"></div>
+        <div class="lane" id="lane" aria-label="الطبقات"></div>
+        <div class="timeline hidden" id="timeline" aria-label="الخط الزمني"></div>
+        <div class="tracks" id="tracks"></div>
+      </section>
+
+      <section class="sheet hidden" id="sheet" aria-live="polite">
+        <div class="sheet-head" id="isobar">
+          <button class="ib2 sheet-x" id="sheet-cancel" type="button" aria-label="تجاهل" data-icon="close"></button>
+          <span class="sheet-title" id="sheet-title"></span>
+          <button class="ib2 sheet-ok" id="sheet-close" type="button" aria-label="اعتماد" data-icon="check"></button>
+        </div>
+        <div class="sheet-body" id="sheet-body"></div>
+      </section>
+
+      <nav class="tabs" id="tabs" aria-label="التبويبات"></nav>
+    </div>
+
+    <div class="modal hidden" id="modal" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-head">
+          <span id="modal-title"></span>
+          <button class="ib sm" id="modal-close" aria-label="إغلاق" data-icon="close"></button>
+        </div>
+        <div class="modal-body" id="modal-body"></div>
+      </div>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+  </body>
+</html>

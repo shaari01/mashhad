@@ -1,3 +1,4 @@
+import { oneWord } from './uicons.js';
 // نموذج «كلمة» في «مشهد» (التصحيحات الموحّدة §2 و§6 و§8، والرسالة 4 §3):
 // - صفحة العزل: تختفي التبويبات والطبقات والأدوات، وتبقى المعاينة، وتحتها صف أوامر الأداة وأداة تحكم واحدة
 //   (منزلق رفيع، أو منزلقات اللون الثلاثة، أو شريط اختيار)، ولا تتجاوز منطقة الأدوات 20% من الشاشة.
@@ -14,6 +15,7 @@ let tipEl = null, tipTimer = 0;
 export function showTip(el, text) {
   hideTip();
   if (!text) return;
+  text = oneWord(el, text);
   tipEl = h('div.tipb', { role: 'tooltip' }, text);
   document.body.append(tipEl);
   const r = el.getBoundingClientRect(), tr = tipEl.getBoundingClientRect();

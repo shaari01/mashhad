@@ -97,7 +97,7 @@ export function icon(name, size = 26) {
   if (!P[name] && !U[name] && typeof window !== 'undefined') (window.__missingIcons ||= new Set()).add(name);
   // الفهرس الموحد: نفس الرمز لنفس الأداة في كل التطبيقات، بخط رفيع
   const body = U[name] || P[name] || P.info;
-  return `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  return `<svg class="ico" data-k="${name}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 }
 
 export function hydrateIcons(root = document) {

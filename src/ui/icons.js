@@ -1,3 +1,4 @@
+import { U } from './uicons.js';
 // أيقونات خطية بسيطة (SVG) — مرسومة يدويًا، بلا مكتبات خارجية.
 import { P2 } from './icons2.js';
 const P = {
@@ -93,9 +94,10 @@ const P = {
 Object.assign(P, P2);
 export const hasIcon = (n) => !!P[n];
 export function icon(name, size = 26) {
-  if (!P[name] && typeof window !== 'undefined') (window.__missingIcons ||= new Set()).add(name);
-  const body = P[name] || P.info;
-  return `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  if (!P[name] && !U[name] && typeof window !== 'undefined') (window.__missingIcons ||= new Set()).add(name);
+  // الفهرس الموحد: نفس الرمز لنفس الأداة في كل التطبيقات، بخط رفيع
+  const body = U[name] || P[name] || P.info;
+  return `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 }
 
 export function hydrateIcons(root = document) {

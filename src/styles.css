@@ -686,3 +686,12 @@ body.lane-on .lane { display: block; }
 .sh-ed { background: var(--prog); color: #121212; }
 .sh-rs { cursor: nwse-resize; }
 .sh::after { content: ''; position: absolute; inset: -8px; }
+
+/* الفهرس الموحد للأيقونات: كل الأيقونات بيضاء رفيعة، والأداة المختارة وحدها بلون التطبيق */
+:root { --ico: #fff; }
+.ico { stroke-width: 1.5; }
+:where(body) .ico { color: #fff; }
+.hact .ico, .big-add .ico { color: #fff; }
+.ib.on .ico, .tool.on .ico, .tab.on .ico, .mbar-btn.on .ico, .ptab.on .ico, .btn.on .ico, .chip.on .ico, .lchip.sel .ico, .prow.sel .ico { color: var(--acc); }
+.ib.on, body.ui-wide .tab.on { background: transparent; }
+.btn.on:has(> .ico) { background: transparent; color: var(--acc); border-color: var(--acc); }

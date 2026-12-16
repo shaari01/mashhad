@@ -617,14 +617,14 @@ export const TOOLS = [
   { tab: 'text', id: 'captions', icon: 'captions', label: 'ترجمة', act: () => openCaptionsPanel() },
 
   // موسيقى
-  { tab: 'music', id: 'music', icon: 'music', label: 'إضافة', act: async () => {
+  { tab: 'music', id: 'music', icon: 'music__Plus', label: 'إضافة', act: async () => {
     const files = await lib.pickFiles('audio', { multiple: false, preferCopy: app.settings.copyAlways });
     if (!files.length) return;
     try { const r = await lib.importFile(files[0], { copyAlways: app.settings.copyAlways, forceKind: 'audio' }); addAudioItem(r, 'music', head()); } catch (e) { toast(e.message, 4000); }
   } },
   { tab: 'music', id: 'mic', icon: 'mic', label: 'تسجيل', act: () => openMicPanel() },
   { tab: 'music', id: 'sfx', icon: 'sfx', label: 'أصوات', cmds: () => [
-    { id: 'lib', icon: 'grid', label: 'أصوات', strip: (box) => stripOf(box, SFX.filter((s) => shown('sfx', s.id)).map((s) => ({ k: s.id, label: s.label, text: s.emoji })), { onPick: async (k) => {
+    { id: 'lib', icon: 'grid__AudioWaveform', label: 'أصوات', strip: (box) => stripOf(box, SFX.filter((s) => shown('sfx', s.id)).map((s) => ({ k: s.id, label: s.label, text: s.emoji })), { onPick: async (k) => {
       try { const r = await sfxMedia(k); addAudioItem(r, 'sfx'); const buf = await lib.loadAudio(r.id); if (buf) { const c = new AudioContext(); const s = c.createBufferSource(); s.buffer = buf; s.connect(c.destination); s.start(); } } catch (e) { toast(e.message); }
     } }) },
     { id: 'file', icon: 'fileadd', label: 'ملف', run: async () => {
@@ -735,7 +735,7 @@ export const TOOLS = [
   { tab: 'effects', id: 'myfx', icon: 'myfx', label: 'مؤثراتي', onOpen: () => { fx.pick = null; }, onClose: (ok) => { if (ok && fx.pick) addPicked(); fx.pick = null; }, dirty: () => !!fx.pick, cmds: () => {
     const bgs = [['green', 'أخضر', 'bggreen'], ['black', 'أسود', 'bgblack'], ['alpha', 'شفاف', 'bgalpha']];
     return [
-      { id: 'mine', icon: 'grid', label: 'مؤثراتي', strip: myFxStrip },
+      { id: 'mine', icon: 'grid__FolderHeart', label: 'مؤثراتي', strip: myFxStrip },
       ...bgs.map(([k, label, ic]) => ({ id: 'bg' + k, icon: ic, label, on: () => (app.settings.fxBg || 'green') === k, run: async () => { app.settings.fxBg = k; await saveSettings(); }, keep: true })),
       { id: 'file', icon: 'fileadd', label: 'ملف', run: async () => {
         const files = await lib.pickFiles('visual', { multiple: false, preferCopy: true });

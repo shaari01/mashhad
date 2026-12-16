@@ -125,7 +125,8 @@ export function hslPicker(value, { oninput, onchange } = {}) {
   const emit = (done) => { const hex = hslToHex(c); sw.style.background = hex; paintGrad(); (done ? onchange : oninput)?.(hex); };
   const H = thin({ min: 0, max: 360, step: 1, value: c.h, fmt: () => '', label: 'اللون', testid: 'hsl-h', oninput: (v) => { c.h = v; emit(); }, onchange: () => emit(true) });
   const S = thin({ min: 0, max: 100, step: 1, value: c.s, fmt: () => '', label: 'الإشباع', testid: 'hsl-s', oninput: (v) => { c.s = v; emit(); }, onchange: () => emit(true) });
-  const L = thin({ min: 0, max: 100, step: 1, value: c.l, fmt: () => '', label: 'الدرجة', testid: 'hsl-l', oninput: (v) => { c.l = v; emit(); }, onchange: () => emit(true) });
+  // الدرجة من الفاتح (يمين) إلى القاتم: قيمة المنزلق = 100 − الإضاءة، لتطابق ألوان المسار
+  const L = thin({ min: 0, max: 100, step: 1, value: 100 - c.l, fmt: () => '', label: 'الدرجة', testid: 'hsl-l', oninput: (v) => { c.l = 100 - v; emit(); }, onchange: () => emit(true) });
   // المنزلقات من اليمين إلى اليسار: القيمة الصغرى يمينًا
   const rail = (row, css) => { const r = row.querySelector('.trail'); row.querySelector('.ttrack').classList.add('grad'); r.style.background = css; };
   function paintGrad() {
@@ -146,7 +147,7 @@ export function hslPicker(value, { oninput, onchange } = {}) {
       inp.replaceWith(sw);
       if (/^#?[0-9a-f]{6}$/i.test(inp.value.trim())) {
         Object.assign(c, hexToHsl(inp.value.trim()));
-        H._paint(c.h); S._paint(c.s); L._paint(c.l);
+        H._paint(c.h); S._paint(c.s); L._paint(100 - c.l);
         emit(true);
       }
     };

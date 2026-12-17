@@ -547,7 +547,7 @@ function myFxStrip(box) {
 // act: أمر فوري. cmds: أوامر صفحة العزل. iso: الطبقة المعزولة.
 export const TOOLS = [
   // مقاطع
-  { tab: 'clip', id: 'add', icon: 'plus', label: 'إضافة', act: () => window.__addMedia?.() },
+  { tab: 'clip', id: 'add', icon: 'plus', label: 'إضافة', act: () => window.__addMenu?.(document.activeElement) },
   { tab: 'clip', id: 'trim', icon: 'trim', label: 'تشذيب', need: clipNeed((c) => c), iso: isoClip, cmds: trimCmds },
   { tab: 'clip', id: 'split', icon: 'split', label: 'تقسيم', act: doSplit },
   { tab: 'clip', id: 'copy', icon: 'copy', label: 'نسخ', act: doDuplicate },

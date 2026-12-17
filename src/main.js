@@ -25,6 +25,7 @@ import { installKModel, deleteSel, duplicateSel, showContext } from './ui/kmodel
 import { paint as paintLane } from './ui/lane.js';
 import { isoOpen, cancelIso } from './ui/cmd.js';
 import { loadUserFonts } from './media/userfonts.js';
+import { addMenu } from './ui/addmenu.js';
 
 // ———— إضافة الوسائط ————
 export async function addMedia(atIndex = null, kind = 'visual', picked = null) {
@@ -89,14 +90,14 @@ app.preview.onTime((t, playing) => {
 });
 
 // ———— أزرار ثابتة ————
-$('#btn-empty-add').onclick = () => addMedia();
+$('#btn-empty-add').onclick = (e) => addMenu(e.currentTarget);
 $('#sheet-close').onclick = () => okSheet();
 $('#sheet-cancel').onclick = () => cancelSheet(true);
 setSheetHooks({ mark: markPoint, rollback: rollbackTo, changed: changedSince });
 $('#modal-close').onclick = () => { $('#modal').classList.add('hidden'); };
 $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') $('#modal-close').click(); });
 
-setStoryboardHooks({ onAdd: () => addMedia(), onOpen: () => openTrim(), onDelete: (id) => { select('clip', id); doDelete(); } });
+setStoryboardHooks({ onAdd: (el) => (el ? addMenu(el) : addMedia()), onOpen: () => openTrim(), onDelete: (id) => { select('clip', id); doDelete(); } });
 setTrackHooks({ openAudio: (a, kind) => openAudioPanel(a, kind) });
 
 // ———— إعادة الرسم عند التغيير ————
@@ -139,6 +140,7 @@ window.addEventListener('pagehide', () => saveNow().catch(() => {}));
 (async () => {
   hydrateIcons();
   window.__addMedia = (...a) => addMedia(...a);
+  window.__addMenu = (el) => addMenu(el && el !== document.body ? el : $('#stage'));
   installFeatures();
   await loadSettings();
   // استوديو التأثيرات (صفحة أخرى) يرسل إشعارًا حين يحفظ تأثيرًا، فيظهر فورًا في «تأثيراتي»

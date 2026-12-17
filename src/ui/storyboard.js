@@ -52,7 +52,7 @@ export function renderStoryboard() {
       if (b) box.append(b);
     }
   });
-  const add = h('button.card.add', { 'aria-label': 'إضافة مقاطع', onclick: () => hooks.onAdd?.() });
+  const add = h('button.card.add', { 'aria-label': 'إضافة مقاطع', onclick: (e) => hooks.onAdd?.(e.currentTarget) });
   add.innerHTML = icon('plus', 26);
   box.append(add);
   box.scrollLeft = scroll;

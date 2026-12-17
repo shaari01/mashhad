@@ -74,6 +74,10 @@ document.addEventListener('pointerup', () => {
   if (!document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
 }, true);
 
+const PINS = 'mashhad.pinnedProjects';
+function getPins() { try { return JSON.parse(localStorage.getItem(PINS) || '[]'); } catch { return []; } }
+function setPins(a) { try { localStorage.setItem(PINS, JSON.stringify(a)); } catch {} }
+
 async function renderHome() {
   const rows = $('#home-rows');
   const row = (ic, label, run, id) => { const b = h('button.hmrow', { type: 'button', 'data-home': id }, h('span', {}, label)); b.insertAdjacentHTML('afterbegin', icon(ic, 20)); b.onclick = run; return b; };
@@ -87,32 +91,28 @@ async function renderHome() {
   $('#home-close').classList.toggle('hidden', !app.project.clips.length);
   const box = $('#home-projects');
   box.innerHTML = '';
-  const projects = (await db.all('projects')).sort((a, b) => b.updatedAt - a.updatedAt);
+  const pins = getPins();
+  const projects = (await db.all('projects')).sort((a, b) => (pins.includes(b.id) - pins.includes(a.id)) || b.updatedAt - a.updatedAt);
   for (const p of projects) {
     const open = async () => { if (p.id !== app.project.id) await loadProject(p); openEditor(); };
     const card = h('div.pcard' + (p.id === app.project.id ? '.on' : ''), { 'data-project': p.id },
       h('button.pthumb', { 'aria-label': p.name, style: { backgroundImage: p.thumb ? `url(${p.thumb})` : '' }, onclick: open }),
       h('button.pmeta', { onclick: open }, h('b', {}, p.name), h('small', {}, fmtTime(projectDuration(p)))));
-    const more = h('button.more', { 'aria-label': 'خيارات', html: icon('more', 18) });
-    more.onclick = (e) => {
-      e.stopPropagation();
-      popMenu(more, [
-        ['فتح', 'folder', open],
-        ['تسمية', 'text', async () => {
-          const inp = h('input.inp', { value: p.name, dir: 'rtl' });
-          modal('تسمية', h('div', {}, inp, h('div.row', {}, h('button.btn.pri', { onclick: async () => { p.name = inp.value.trim() || p.name; await db.put('projects', p); if (p.id === app.project.id) { app.project.name = p.name; emit('project'); } closeModal(); renderHome(); } }, 'حفظ'))));
-          inp.focus();
-        }],
-        ['نسخة', 'copy', async () => { const c = clone(p); c.id = uid('prj'); c.name = p.name + ' (نسخة)'; c.updatedAt = Date.now(); await db.put('projects', c); renderHome(); }],
-        ['حذف', 'delete', async () => {
-          if (!(await confirmBox(`حذف «${p.name}»؟`, 'احذف'))) return;
-          await db.del('projects', p.id);
-          if (p.id === app.project.id) await newProj();
-          renderHome();
-        }, 'danger'],
-      ]);
-    };
-    card.append(more);
+    const pinned = getPins().includes(p.id);
+    const act = (ic, label, cls, fn) => { const b = h('button.pc-act.' + cls, { type: 'button', 'aria-label': label, title: label, 'data-testid': cls }); b.innerHTML = icon(ic, 18); b.onclick = (e) => { e.stopPropagation(); fn(); }; return b; };
+    card.classList.toggle('pinned', pinned);
+    const acts = h('div.pc-acts', {},
+      act('pin', pinned ? 'إلغاء التثبيت' : 'تثبيت', 'pc-pin', () => { const s = getPins().filter((x) => x !== p.id); if (!pinned) s.unshift(p.id); setPins(s); renderHome(); }),
+      act('open', 'فتح', 'pc-open', open),
+      act('trash', 'حذف', 'pc-del', async () => {
+        if (!(await confirmBox(`حذف «${p.name}»؟`, 'احذف'))) return;
+        await db.del('projects', p.id);
+        setPins(getPins().filter((x) => x !== p.id));
+        if (p.id === app.project.id) await newProj();
+        renderHome();
+      }));
+    acts.querySelector('.pc-pin').classList.toggle('on', pinned);
+    card.append(acts);
     box.append(card);
   }
 }
@@ -325,7 +325,15 @@ function installBack() {
 export function installShell() {
   installView();
   installBack();
-  $('#btn-home').onclick = () => showHome();
+  // قائمة البيت مثل «لقطة»: جديد، فتح، حفظ، حفظ باسم، الإعدادات، إنهاء (يحفظ ويعود للشاشة الأولى)
+  $('#btn-home').onclick = (e) => popMenu(e.currentTarget, [
+    ['جديد', 'newdoc', () => startNew()],
+    ['فتح', 'folder', () => openFile()],
+    ['حفظ', 'save', async () => { await saveNow(); toast('حُفظ'); }],
+    ['حفظ باسم', 'saveas', () => hooks.saveAs?.()],
+    ['الإعدادات', 'settings', () => hooks.openSettings?.()],
+    ['إنهاء', 'logout', async () => { await saveNow(); showHome(); }],
+  ]);
   $('#home-close').onclick = () => openEditor({ fullscreen: false });
   applyUI();
 }

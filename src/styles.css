@@ -506,7 +506,7 @@ body.stage-pick #preview { cursor: crosshair; outline: 2px dashed var(--acc); }
 #btn-play { color: var(--fg); }
 .iso-only { display: none; }
 body.iso-page .iso-only { display: grid; }
-body.iso-page .home-btn, body.iso-page #btn-select { display: none; }
+body.iso-page #btn-select { display: none; }
 #iso-ok { color: var(--acc-ink); background: var(--prog); }
 #iso-x { color: var(--bad); }
 
@@ -695,3 +695,30 @@ body.lane-on .lane { display: block; }
 .ib.on .ico, .tool.on .ico, .tab.on .ico, .mbar-btn.on .ico, .ptab.on .ico, .btn.on .ico, .chip.on .ico, .lchip.sel .ico, .prow.sel .ico { color: var(--acc); }
 .ib.on, body.ui-wide .tab.on { background: transparent; }
 .btn.on:has(> .ico) { background: transparent; color: var(--acc); border-color: var(--acc); }
+
+/* ———— التعديلات العامة (2026/12/17) ———— */
+.hm-head { align-items: center; gap: 8px; }
+.hm-brand { display: flex; align-items: center; gap: 8px; }
+.hm-brand img { border-radius: 8px; }
+.hm-brand h1 { margin: 0; font-size: 20px; font-weight: 700; }
+.home-grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+body.ui-mobile .home-grid { grid-template-columns: repeat(3, 1fr); }
+.pcard .pmeta { padding: 4px 8px 2px; }
+.pcard .pmeta b { font-size: 12px; }
+.pcard .pmeta small { font-size: 10px; }
+.pc-acts { display: flex; justify-content: space-around; padding: 2px 2px 4px; }
+.pc-act { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; color: var(--ico); }
+.pc-act .ico { width: 18px; height: 18px; }
+.pc-act:active, .pc-act:hover { background: var(--line); }
+.pc-act.on { color: var(--acc, #4aa3ff); }
+.pc-act.pc-del { color: var(--bad); }
+.popmenu.add-menu { display: flex; gap: 4px; min-width: 0; padding: 6px; }
+.popmenu.add-menu button { width: 44px; height: 44px; padding: 0; justify-content: center; }
+.popmenu.add-menu .ico { width: 22px; height: 22px; }
+/* منزلقات اللون الثلاثة متباعدة */
+.hsl-rows { gap: 14px; padding: 6px 0; }
+.hsl .thin { height: 26px; }
+/* الشريط العلوي مثل «لقطة»: صف واحد بارتفاع 40، أزرار 36 وأيقونات 20 */
+body.ui-mobile .topbar { height: calc(40px + env(safe-area-inset-top, 0px)); }
+.topbar .ib2 { width: 36px; height: 36px; }
+.topbar .ib2 .ico { width: 20px; height: 20px; }
